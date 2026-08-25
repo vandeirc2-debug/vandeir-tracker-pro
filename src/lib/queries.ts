@@ -363,7 +363,9 @@ export function useBets() {
         .from("bets")
         .select(BET_FIELDS)
         .order("bet_date", { ascending: false })
-        .order("created_at", { ascending: false });
+        .order("created_at", { ascending: false })
+        // limite explícito: evita truncar o histórico no padrão de 1000 linhas
+        .range(0, 49999);
       if (error) throw error;
       return (data ?? []).map((row) => ({
         ...row,
