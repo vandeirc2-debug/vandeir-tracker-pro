@@ -834,7 +834,7 @@ function BetsPage() {
       <div>
         <p className="kt-eyebrow">Histórico completo</p>
         <div className="flex flex-wrap items-center gap-4 mb-1">
-          <h1 className="text-3xl font-bold tracking-tight text-slate-900">Atualizar Apostas</h1>
+          <h1 className="text-3xl font-bold tracking-tight text-slate-900">Histórico de Apostas</h1>
         </div>
         <p className="mt-1 text-sm text-slate-500">Gerencie suas apostas e acompanhe resultados</p>
       </div>
