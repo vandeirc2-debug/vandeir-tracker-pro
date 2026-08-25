@@ -14,7 +14,382 @@ export type Database = {
   }
   public: {
     Tables: {
-      [_ in never]: never
+      bankrolls: {
+        Row: {
+          created_at: string
+          id: string
+          name: string
+          user_id: string
+        }
+        Insert: {
+          created_at?: string
+          id?: string
+          name: string
+          user_id: string
+        }
+        Update: {
+          created_at?: string
+          id?: string
+          name?: string
+          user_id?: string
+        }
+        Relationships: []
+      }
+      bets: {
+        Row: {
+          bankroll_id: string | null
+          bet_date: string
+          bookmaker_id: string | null
+          competition: string | null
+          created_at: string
+          entry: string
+          id: string
+          market: string | null
+          notes: string | null
+          odd: number
+          profit: number
+          source: string
+          sport_id: string | null
+          stake: number
+          status: Database["public"]["Enums"]["bet_status"]
+          tipster_id: string | null
+          updated_at: string
+          user_id: string
+        }
+        Insert: {
+          bankroll_id?: string | null
+          bet_date?: string
+          bookmaker_id?: string | null
+          competition?: string | null
+          created_at?: string
+          entry: string
+          id?: string
+          market?: string | null
+          notes?: string | null
+          odd?: number
+          profit?: number
+          source?: string
+          sport_id?: string | null
+          stake?: number
+          status?: Database["public"]["Enums"]["bet_status"]
+          tipster_id?: string | null
+          updated_at?: string
+          user_id: string
+        }
+        Update: {
+          bankroll_id?: string | null
+          bet_date?: string
+          bookmaker_id?: string | null
+          competition?: string | null
+          created_at?: string
+          entry?: string
+          id?: string
+          market?: string | null
+          notes?: string | null
+          odd?: number
+          profit?: number
+          source?: string
+          sport_id?: string | null
+          stake?: number
+          status?: Database["public"]["Enums"]["bet_status"]
+          tipster_id?: string | null
+          updated_at?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "bets_bankroll_id_fkey"
+            columns: ["bankroll_id"]
+            isOneToOne: false
+            referencedRelation: "bankrolls"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "bets_bookmaker_id_fkey"
+            columns: ["bookmaker_id"]
+            isOneToOne: false
+            referencedRelation: "bookmakers"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "bets_sport_id_fkey"
+            columns: ["sport_id"]
+            isOneToOne: false
+            referencedRelation: "sports"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "bets_tipster_id_fkey"
+            columns: ["tipster_id"]
+            isOneToOne: false
+            referencedRelation: "tipsters"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      bookmakers: {
+        Row: {
+          created_at: string
+          id: string
+          name: string
+          user_id: string
+        }
+        Insert: {
+          created_at?: string
+          id?: string
+          name: string
+          user_id: string
+        }
+        Update: {
+          created_at?: string
+          id?: string
+          name?: string
+          user_id?: string
+        }
+        Relationships: []
+      }
+      financial_transactions: {
+        Row: {
+          amount: number
+          bookmaker_id: string
+          created_at: string
+          description: string | null
+          id: string
+          kind: Database["public"]["Enums"]["financial_transaction_kind"]
+          transaction_date: string
+          user_id: string
+        }
+        Insert: {
+          amount: number
+          bookmaker_id: string
+          created_at?: string
+          description?: string | null
+          id?: string
+          kind: Database["public"]["Enums"]["financial_transaction_kind"]
+          transaction_date?: string
+          user_id: string
+        }
+        Update: {
+          amount?: number
+          bookmaker_id?: string
+          created_at?: string
+          description?: string | null
+          id?: string
+          kind?: Database["public"]["Enums"]["financial_transaction_kind"]
+          transaction_date?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "financial_transactions_bookmaker_id_fkey"
+            columns: ["bookmaker_id"]
+            isOneToOne: false
+            referencedRelation: "bookmakers"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      profiles: {
+        Row: {
+          created_at: string
+          currency: string
+          display_name: string | null
+          id: string
+          initial_bankroll: number
+          updated_at: string
+        }
+        Insert: {
+          created_at?: string
+          currency?: string
+          display_name?: string | null
+          id: string
+          initial_bankroll?: number
+          updated_at?: string
+        }
+        Update: {
+          created_at?: string
+          currency?: string
+          display_name?: string | null
+          id?: string
+          initial_bankroll?: number
+          updated_at?: string
+        }
+        Relationships: []
+      }
+      sports: {
+        Row: {
+          created_at: string
+          id: string
+          name: string
+          user_id: string
+        }
+        Insert: {
+          created_at?: string
+          id?: string
+          name: string
+          user_id: string
+        }
+        Update: {
+          created_at?: string
+          id?: string
+          name?: string
+          user_id?: string
+        }
+        Relationships: []
+      }
+      telegram_jobs: {
+        Row: {
+          bet_id: string | null
+          caption: string | null
+          chat_id: number
+          created_at: string
+          error: string | null
+          file_id: string | null
+          id: string
+          status: string
+          updated_at: string
+          user_id: string
+        }
+        Insert: {
+          bet_id?: string | null
+          caption?: string | null
+          chat_id: number
+          created_at?: string
+          error?: string | null
+          file_id?: string | null
+          id?: string
+          status?: string
+          updated_at?: string
+          user_id: string
+        }
+        Update: {
+          bet_id?: string | null
+          caption?: string | null
+          chat_id?: number
+          created_at?: string
+          error?: string | null
+          file_id?: string | null
+          id?: string
+          status?: string
+          updated_at?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "telegram_jobs_bet_id_fkey"
+            columns: ["bet_id"]
+            isOneToOne: false
+            referencedRelation: "bets"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      telegram_links: {
+        Row: {
+          chat_id: number | null
+          code: string
+          created_at: string
+          id: string
+          linked_at: string | null
+          user_id: string
+        }
+        Insert: {
+          chat_id?: number | null
+          code: string
+          created_at?: string
+          id?: string
+          linked_at?: string | null
+          user_id: string
+        }
+        Update: {
+          chat_id?: number | null
+          code?: string
+          created_at?: string
+          id?: string
+          linked_at?: string | null
+          user_id?: string
+        }
+        Relationships: []
+      }
+      telegram_prefs: {
+        Row: {
+          created_at: string
+          detect_bookmaker_from_image: boolean
+          last_bankroll_id: string | null
+          last_bookmaker_id: string | null
+          last_tipster_id: string | null
+          updated_at: string
+          user_id: string
+        }
+        Insert: {
+          created_at?: string
+          detect_bookmaker_from_image?: boolean
+          last_bankroll_id?: string | null
+          last_bookmaker_id?: string | null
+          last_tipster_id?: string | null
+          updated_at?: string
+          user_id: string
+        }
+        Update: {
+          created_at?: string
+          detect_bookmaker_from_image?: boolean
+          last_bankroll_id?: string | null
+          last_bookmaker_id?: string | null
+          last_tipster_id?: string | null
+          updated_at?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "telegram_prefs_last_bankroll_id_fkey"
+            columns: ["last_bankroll_id"]
+            isOneToOne: false
+            referencedRelation: "bankrolls"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "telegram_prefs_last_bookmaker_id_fkey"
+            columns: ["last_bookmaker_id"]
+            isOneToOne: false
+            referencedRelation: "bookmakers"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "telegram_prefs_last_tipster_id_fkey"
+            columns: ["last_tipster_id"]
+            isOneToOne: false
+            referencedRelation: "tipsters"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      tipsters: {
+        Row: {
+          created_at: string
+          id: string
+          is_active: boolean
+          name: string
+          notes: string | null
+          user_id: string
+        }
+        Insert: {
+          created_at?: string
+          id?: string
+          is_active?: boolean
+          name: string
+          notes?: string | null
+          user_id: string
+        }
+        Update: {
+          created_at?: string
+          id?: string
+          is_active?: boolean
+          name?: string
+          notes?: string | null
+          user_id?: string
+        }
+        Relationships: []
+      }
     }
     Views: {
       [_ in never]: never
@@ -23,7 +398,15 @@ export type Database = {
       [_ in never]: never
     }
     Enums: {
-      [_ in never]: never
+      bet_status:
+        | "pendente"
+        | "green"
+        | "meio_green"
+        | "red"
+        | "meio_red"
+        | "anulada"
+        | "cashout"
+      financial_transaction_kind: "deposito" | "saque" | "ajuste"
     }
     CompositeTypes: {
       [_ in never]: never
@@ -150,6 +533,17 @@ export type CompositeTypes<
 
 export const Constants = {
   public: {
-    Enums: {},
+    Enums: {
+      bet_status: [
+        "pendente",
+        "green",
+        "meio_green",
+        "red",
+        "meio_red",
+        "anulada",
+        "cashout",
+      ],
+      financial_transaction_kind: ["deposito", "saque", "ajuste"],
+    },
   },
 } as const
