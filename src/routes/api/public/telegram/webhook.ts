@@ -781,7 +781,7 @@ async function handleMessage(admin: SupabaseAdmin, message: any) {
     await admin.from("telegram_links").update({ chat_id: null }).eq("chat_id", chatId);
     const { error } = await admin
       .from("telegram_links")
-      .update({ chat_id: chatId, linked_at: new Date().toISOString() })
+      .update({ chat_id: chatId, linked_at: new Date().toISOString(), expires_at: null })
       .eq("id", link.id);
     if (error) {
       await sendMessage(chatId, "Não consegui vincular agora. Tente novamente em instantes.");
