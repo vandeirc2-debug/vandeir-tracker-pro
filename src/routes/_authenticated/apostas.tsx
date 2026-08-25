@@ -381,13 +381,31 @@ function BetsPage() {
       prev.includes(key) ? prev.filter((item) => item !== key) : [...prev, key],
     );
 
+  function openGroupResult(name: string, groupBets: Bet[]) {
+    const pendingBets = groupBets.filter((bet) => bet.status === "pendente");
+    if (pendingBets.length === 0) return;
+    setGroupResultStatus("green");
+    setApplyAllConfirm(false);
+    setGroupStatuses(
+      Object.fromEntries(pendingBets.map((bet) => [bet.id, "pendente" as BetStatus])),
+    );
+    setGroupResult({ name, bets: pendingBets });
+  }
+
   async function handleGroupResult() {
     if (!groupResult) return;
+    // Segurança: só apostas pendentes do grupo podem ser alteradas.
+    const targets = groupResult.bets
+      .filter((bet) => bet.status === "pendente")
+      .map((bet) => ({ bet, status: groupStatuses[bet.id] ?? "pendente" }))
+      .filter((item) => item.status !== "pendente");
+    if (targets.length === 0) {
+      toast.error("Defina um resultado para pelo menos uma aposta pendente.");
+      return;
+    }
     setGroupSaving(true);
     try {
-      for (const id of groupResult.ids) {
-        const bet = bets.find((item) => item.id === id);
-        if (!bet) continue;
+      for (const { bet, status: newStatus } of targets) {
         await saveBet.mutateAsync({
           id: bet.id,
           bet_date: bet.bet_date,
