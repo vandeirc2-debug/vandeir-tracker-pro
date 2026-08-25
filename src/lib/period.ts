@@ -45,6 +45,10 @@ export function periodRange(period: PeriodKey): DateRange {
   switch (period) {
     case "today":
       return { start: today, end: today };
+    case "tomorrow": {
+      const t = spDate(1);
+      return { start: t, end: t };
+    }
     case "yesterday": {
       const y = spDate(-1);
       return { start: y, end: y };
