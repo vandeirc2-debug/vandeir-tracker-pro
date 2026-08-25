@@ -8,9 +8,12 @@ function webhookUrl(request: Request): string {
   if (override) return override;
   const url = new URL(request.url);
   const forwardedHost = request.headers.get("x-forwarded-host");
-  const forwardedProto = request.headers.get("x-forwarded-proto");
-  const host = forwardedHost || url.host;
-  const proto = forwardedProto || (host.startsWith("localhost") ? "http" : "https");
+  let host = forwardedHost || url.host;
+  // The editor preview host requires a Lovable login, so Telegram cannot reach it.
+  // Map it to the stable public preview host for this project.
+  const preview = host.match(/^id-preview--([^.]+)\.(.+)$/);
+  if (preview) host = `project--${preview[1]}-dev.${preview[2]}`;
+  const proto = host.startsWith("localhost") ? "http" : "https";
   return `${proto}://${host}/api/public/telegram/webhook`;
 }
 

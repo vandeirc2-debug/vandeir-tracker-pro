@@ -1,5 +1,5 @@
 import { Link, useNavigate, useRouterState } from "@tanstack/react-router";
-import logoAsset from "@/assets/vandeir-logo.png.asset.json";
+import logoUrl from "@/assets/vandeir-logo.png";
 import {
   BookOpen,
   ClipboardList,
@@ -52,7 +52,7 @@ export function AppSidebar() {
       <SidebarHeader className="border-b border-slate-200 p-5 dark:border-zinc-800">
         <Link to="/dashboard" className="flex min-w-0 items-center gap-3">
           <img
-            src={logoAsset.url}
+            src={logoUrl}
             alt="Vandeir Tracker"
             className="h-10 w-10 shrink-0 rounded-full object-cover shadow-lg shadow-emerald-500/25"
           />
