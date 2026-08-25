@@ -1,7 +1,18 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { setWebhook } from "@/lib/telegram.server";
 
-const WEBHOOK_URL = "https://vandeir-keeper.lovable.app/api/public/telegram/webhook";
+// Derived from the request so the webhook always points at this deployment.
+// Override with TELEGRAM_WEBHOOK_URL when a specific public domain must be used.
+function webhookUrl(request: Request): string {
+  const override = process.env["TELEGRAM_WEBHOOK_URL"];
+  if (override) return override;
+  const url = new URL(request.url);
+  const forwardedHost = request.headers.get("x-forwarded-host");
+  const forwardedProto = request.headers.get("x-forwarded-proto");
+  const host = forwardedHost || url.host;
+  const proto = forwardedProto || (host.startsWith("localhost") ? "http" : "https");
+  return `${proto}://${host}/api/public/telegram/webhook`;
+}
 
 function accessToken(request: Request): string | null {
   const authorization = request.headers.get("authorization");
