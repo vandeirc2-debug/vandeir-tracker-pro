@@ -21,6 +21,17 @@ import {
 } from "@/components/ui/table";
 import { STATUS_LABEL, computeStats, formatCurrency, formatPercent, type Bet } from "@/lib/bets";
 import { useBets, useLookup, useProfile } from "@/lib/queries";
+import { PERIOD_OPTIONS, filterByPeriod, type PeriodKey } from "@/lib/period";
+import {
+  ODD_RANGES,
+  byWeekday,
+  drawdown,
+  groupBy,
+  rangeGroups,
+  stakeRanges,
+  streaks,
+  type Group,
+} from "@/lib/analytics";
 
 export const Route = createFileRoute("/_authenticated/relatorios")({
   head: () => ({
@@ -35,13 +46,7 @@ export const Route = createFileRoute("/_authenticated/relatorios")({
   component: ReportsPage,
 });
 
-const PERIODS = [
-  { value: "15", label: "Últimos 15 dias" },
-  { value: "30", label: "Últimos 30 dias" },
-  { value: "90", label: "Últimos 90 dias" },
-  { value: "year", label: "Este ano" },
-  { value: "all", label: "Todo o período" },
-];
+const PERIODS = PERIOD_OPTIONS;
 
 const STATUS_ORDER = [
   "green",
@@ -117,23 +122,91 @@ function ReportTable({
   );
 }
 
+function GroupTable({
+  title,
+  subtitle,
+  groups,
+  currency,
+}: {
+  title: string;
+  subtitle: string;
+  groups: Group[];
+  currency: string;
+}) {
+  return (
+    <Card className="kt-card border bg-white dark:bg-[#03271c]">
+      <CardHeader className="border-b border-slate-100 pb-4">
+        <CardTitle className="text-base font-bold text-slate-900">{title}</CardTitle>
+        <CardDescription className="text-slate-500">{subtitle}</CardDescription>
+      </CardHeader>
+      <CardContent className="max-h-[420px] overflow-auto pt-4">
+        {groups.length === 0 ? (
+          <p className="py-6 text-center text-sm text-slate-500">
+            Sem dados para o período selecionado.
+          </p>
+        ) : (
+          <Table>
+            <TableHeader>
+              <TableRow className="border-slate-200 hover:bg-transparent">
+                <TableHead>Categoria</TableHead>
+                <TableHead className="text-right">Apostas</TableHead>
+                <TableHead className="text-right">Investido</TableHead>
+                <TableHead className="text-right">Resultado</TableHead>
+                <TableHead className="text-right">ROI</TableHead>
+                <TableHead className="text-right">Acerto</TableHead>
+              </TableRow>
+            </TableHeader>
+            <TableBody>
+              {groups.map((group) => (
+                <TableRow key={group.key} className="border-slate-100">
+                  <TableCell className="font-medium text-slate-900">
+                    {group.label}
+                    {group.smallSample && (
+                      <span
+                        className="ml-2 rounded border border-slate-300 bg-slate-50 px-1.5 py-0.5 text-[10px] font-semibold text-slate-600"
+                        title="Amostra pequena: menos de 30 apostas"
+                      >
+                        amostra pequena
+                      </span>
+                    )}
+                  </TableCell>
+                  <TableCell className="text-right text-slate-600">{group.bets}</TableCell>
+                  <TableCell className="text-right text-slate-700">
+                    {formatCurrency(group.stats.staked, currency)}
+                  </TableCell>
+                  <TableCell
+                    className={`text-right font-semibold ${group.stats.profit < 0 ? "text-red-500" : "text-emerald-600"}`}
+                  >
+                    {formatCurrency(group.stats.profit, currency)}
+                  </TableCell>
+                  <TableCell
+                    className={`text-right font-semibold ${group.stats.roi < 0 ? "text-red-500" : "text-emerald-600"}`}
+                  >
+                    {formatPercent(group.stats.roi)}
+                  </TableCell>
+                  <TableCell className="text-right text-slate-700">
+                    {group.unreliable ? "—" : formatPercent(group.stats.hitRate)}
+                  </TableCell>
+                </TableRow>
+              ))}
+            </TableBody>
+          </Table>
+        )}
+      </CardContent>
+    </Card>
+  );
+}
+
 function ReportsPage() {
   const { data: bets = [] } = useBets();
   const { data: tipsters = [] } = useLookup("tipsters");
   const { data: bookmakers = [] } = useLookup("bookmakers");
   const { data: sports = [] } = useLookup("sports");
   const { data: profile } = useProfile();
-  const [period, setPeriod] = useState("30");
+  const [period, setPeriod] = useState<PeriodKey>("30");
   const currency = profile?.currency ?? "BRL";
 
-  const filteredBets = useMemo(() => {
-    if (period === "all") return bets;
-    const start = new Date();
-    if (period === "year") start.setMonth(0, 1);
-    else start.setDate(start.getDate() - Number(period));
-    const iso = start.toISOString().slice(0, 10);
-    return bets.filter((bet) => bet.bet_date >= iso);
-  }, [bets, period]);
+  const filteredBets = useMemo(() => filterByPeriod(bets, period), [bets, period]);
   const stats = useMemo(() => computeStats(filteredBets), [filteredBets]);
 
   const rowsFor = (
@@ -183,6 +256,26 @@ function ReportsPage() {
         resultado: Number(value.toFixed(2)),
       }));
   }, [filteredBets]);
+
+  const byMarket = useMemo(
+    () => groupBy(filteredBets, (bet) => bet.market ?? "Não informado"),
+    [filteredBets],
+  );
+  const byCompetition = useMemo(
+    () => groupBy(filteredBets, (bet) => bet.competition ?? "Não informada"),
+    [filteredBets],
+  );
+  const byDay = useMemo(() => byWeekday(filteredBets), [filteredBets]);
+  const byStake = useMemo(
+    () => rangeGroups(filteredBets, stakeRanges(filteredBets), (bet) => bet.stake),
+    [filteredBets],
+  );
+  const byOdd = useMemo(
+    () => rangeGroups(filteredBets, ODD_RANGES, (bet) => bet.odd),
+    [filteredBets],
+  );
+  const streak = useMemo(() => streaks(filteredBets), [filteredBets]);
+  const dd = useMemo(() => drawdown(filteredBets), [filteredBets]);
 
   function exportReport() {
     const header = [
@@ -262,7 +355,7 @@ function ReportsPage() {
           </p>
         </div>
         <div className="flex flex-wrap gap-2">
-          <Select value={period} onValueChange={setPeriod}>
+          <Select value={period} onValueChange={(value) => setPeriod(value as PeriodKey)}>
             <SelectTrigger
               className="h-10 w-full min-w-[190px] rounded-lg border-slate-200 bg-white px-3 text-sm font-medium text-slate-700 shadow-sm transition-all hover:border-emerald-300 hover:bg-emerald-50/40 focus:ring-2 focus:ring-emerald-500/20 dark:border-emerald-800 dark:bg-[#03271c] dark:text-slate-100 dark:hover:border-emerald-500 dark:hover:bg-emerald-950/60 sm:w-[190px]"
               aria-label="Selecionar período do relatório"
@@ -457,6 +550,87 @@ function ReportsPage() {
           </CardContent>
         </Card>
       </div>
+
+      <div className="grid gap-6 xl:grid-cols-2">
+        <GroupTable
+          title="Desempenho por mercado"
+          subtitle="Quais mercados realmente entregam retorno."
+          groups={byMarket}
+          currency={currency}
+        />
+        <GroupTable
+          title="Desempenho por competição"
+          subtitle="Campeonatos com melhor e pior resultado."
+          groups={byCompetition}
+          currency={currency}
+        />
+      </div>
+
+      <div className="grid gap-6 xl:grid-cols-3">
+        <GroupTable
+          title="Por dia da semana"
+          subtitle="Rotina de apostas ao longo da semana."
+          groups={byDay}
+          currency={currency}
+        />
+        <GroupTable
+          title="Por faixa de stake"
+          subtitle="Impacto do valor apostado."
+          groups={byStake}
+          currency={currency}
+        />
+        <GroupTable
+          title="Por faixa de odd"
+          subtitle="Retorno conforme o risco assumido."
+          groups={byOdd}
+          currency={currency}
+        />
+      </div>
+
+      <Card className="kt-card border bg-white dark:bg-[#03271c]">
+        <CardHeader className="border-b border-slate-100 pb-4">
+          <CardTitle className="text-base font-bold text-slate-900">
+            Drawdown e sequências
+          </CardTitle>
+          <CardDescription className="text-slate-500">
+            Maior queda da banca, tempo de recuperação e sequências de resultados.
+          </CardDescription>
+        </CardHeader>
+        <CardContent className="grid gap-4 pt-5 sm:grid-cols-2 lg:grid-cols-4">
+          <div>
+            <p className="text-xs font-semibold uppercase tracking-wide text-slate-500">
+              Drawdown máximo
+            </p>
+            <p className="mt-1 text-xl font-bold text-red-500">
+              {formatCurrency(-dd.maxDrawdown, currency)}
+            </p>
+          </div>
+          <div>
+            <p className="text-xs font-semibold uppercase tracking-wide text-slate-500">
+              Recuperação
+            </p>
+            <p className="mt-1 text-xl font-bold text-slate-900">
+              {dd.recoveryDays === null
+                ? dd.maxDrawdown > 0
+                  ? "Em andamento"
+                  : "—"
+                : `${dd.recoveryDays} dia(s)`}
+            </p>
+          </div>
+          <div>
+            <p className="text-xs font-semibold uppercase tracking-wide text-slate-500">
+              Maior sequência de greens
+            </p>
+            <p className="mt-1 text-xl font-bold text-emerald-600">{streak.maxGreen}</p>
+          </div>
+          <div>
+            <p className="text-xs font-semibold uppercase tracking-wide text-slate-500">
+              Maior sequência de reds
+            </p>
+            <p className="mt-1 text-xl font-bold text-red-500">{streak.maxRed}</p>
+          </div>
+        </CardContent>
+      </Card>
     </div>
   );
 }

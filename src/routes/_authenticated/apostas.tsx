@@ -28,6 +28,8 @@ import { importBetsCsv } from "@/lib/import.functions";
 import { useServerFn } from "@tanstack/react-start";
 import { useAuth } from "@/lib/auth";
 import { BetDialog } from "@/components/BetDialog";
+import { spDate, periodRange, inRange, PERIOD_OPTIONS, type PeriodKey } from "@/lib/period";
+import { findPossibleDuplicate } from "@/lib/analytics";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
@@ -86,14 +88,8 @@ function statusTone(status: Bet["status"]) {
   return "bg-slate-100 text-slate-700 border-slate-200";
 }
 
-function getLocalDateString(offsetDays = 0) {
-  const d = new Date();
-  d.setDate(d.getDate() + offsetDays);
-  const year = d.getFullYear();
-  const month = String(d.getMonth() + 1).padStart(2, "0");
-  const day = String(d.getDate()).padStart(2, "0");
-  return `${year}-${month}-${day}`;
-}
+// Datas sempre no fuso do app (America/Sao_Paulo), igual ao Dashboard e Relatórios.
+const getLocalDateString = (offsetDays = 0) => spDate(offsetDays);
 
 function BetsPage() {
   const { data: bets = [], isLoading, refetch } = useBets();
@@ -117,12 +113,14 @@ function BetsPage() {
   const [sport, setSport] = useState(ALL);
   const [bookmaker, setBookmaker] = useState(ALL);
   const [dateFilter, setDateFilter] = useState("all");
+  const [period, setPeriod] = useState<PeriodKey>("all");
 
   const [startDate, setStartDate] = useState("");
   const [endDate, setEndDate] = useState("");
 
   const hasActiveFilters =
     search.trim() !== "" ||
+    period !== "all" ||
     status !== ALL ||
     tipster !== ALL ||
     sport !== ALL ||
@@ -138,6 +136,7 @@ function BetsPage() {
     setSport(ALL);
     setBookmaker(ALL);
     setDateFilter("all");
+    setPeriod("all");
     setStartDate("");
     setEndDate("");
     setPage(1);
@@ -208,17 +207,43 @@ function BetsPage() {
       if (dateFilter === "today" && bet.bet_date !== todayStr) return false;
       if (dateFilter === "yesterday" && bet.bet_date !== yesterdayStr) return false;
       if (dateFilter === "tomorrow" && bet.bet_date !== tomorrowStr) return false;
+      if (period !== "all" && !inRange(bet.bet_date, periodRange(period))) return false;
 
       if (startDate && bet.bet_date < startDate) return false;
       if (endDate && bet.bet_date > endDate) return false;
 
       if (search) {
-        const haystack = `${bet.entry} ${bet.market ?? ""} ${bet.competition ?? ""}`.toLowerCase();
-        if (!haystack.includes(search.toLowerCase())) return false;
+        // Busca avançada: entrada, mercado, competição, observações e cadastros.
+        const haystack = [
+          bet.entry,
+          bet.market ?? "",
+          bet.competition ?? "",
+          bet.notes ?? "",
+          nameOf(tipsters, bet.tipster_id),
+          nameOf(sports, bet.sport_id),
+          nameOf(bookmakers, bet.bookmaker_id),
+        ]
+          .join(" ")
+          .toLowerCase();
+        const terms = search.toLowerCase().split(/\s+/).filter(Boolean);
+        if (!terms.every((term) => haystack.includes(term))) return false;
       }
       return true;
     });
-  }, [bets, status, tipster, sport, bookmaker, search, dateFilter, startDate, endDate]);
+  }, [bets, status, tipster, sport, bookmaker, search, dateFilter, period, startDate, endDate, tipsters, sports, bookmakers]);
+
+  // Possíveis duplicidades: mesma data, entrada, odd e stake.
+  const duplicateIds = useMemo(() => {
+    const ids = new Set<string>();
+    for (const bet of bets) {
+      const twin = findPossibleDuplicate(bets, bet);
+      if (twin) {
+        ids.add(bet.id);
+        ids.add(twin.id);
+      }
+    }
+    return ids;
+  }, [bets]);
 
   const stats = useMemo(() => computeStats(filtered), [filtered]);
   const pendingBets = useMemo(() => filtered.filter((b) => b.status === "pendente"), [filtered]);
@@ -603,7 +628,7 @@ function BetsPage() {
       <Card className="kt-card bg-white border-slate-200 shadow-sm rounded-xl">
         <CardContent className="grid gap-3 pt-5 grid-cols-1 sm:grid-cols-2 lg:grid-cols-6">
           <Input
-            placeholder="Buscar entrada, mercado, competição"
+            placeholder="Buscar entrada, mercado, competição, tipster, casa, observações"
             value={search}
             onChange={(e) => {
               setSearch(e.target.value);
@@ -611,6 +636,24 @@ function BetsPage() {
             }}
             className="sm:col-span-2 lg:col-span-2 bg-white border-slate-300 text-slate-900 placeholder:text-slate-400 focus-visible:ring-slate-400"
           />
+          <Select
+            value={period}
+            onValueChange={(v) => {
+              setPeriod(v as PeriodKey);
+              setPage(1);
+            }}
+          >
+            <SelectTrigger className="bg-white border-slate-300 text-slate-900">
+              <SelectValue placeholder="Período" />
+            </SelectTrigger>
+            <SelectContent className="bg-white border-slate-200 text-slate-900">
+              {PERIOD_OPTIONS.map((option) => (
+                <SelectItem key={option.value} value={option.value}>
+                  {option.label}
+                </SelectItem>
+              ))}
+            </SelectContent>
+          </Select>
           <Select
             value={bookmaker}
             onValueChange={(v) => {
@@ -874,6 +917,14 @@ function BetsPage() {
                       title={bet.entry}
                     >
                       {bet.entry}
+                      {duplicateIds.has(bet.id) && (
+                        <span
+                          className="ml-2 rounded border border-amber-300 bg-amber-50 px-1.5 py-0.5 text-[10px] font-semibold text-amber-700"
+                          title="Possível duplicidade: mesma data, entrada, odd e stake"
+                        >
+                          ⚠ possível duplicada
+                        </span>
+                      )}
                     </TableCell>
                     <TableCell className="text-slate-700">{bet.market ?? "—"}</TableCell>
                     <TableCell className="text-right text-slate-900 font-medium">

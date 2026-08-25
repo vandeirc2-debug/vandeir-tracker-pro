@@ -1,4 +1,4 @@
-import { useMemo } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { createFileRoute } from "@tanstack/react-router";
 import {
   Bar,
@@ -13,8 +13,11 @@ import {
   YAxis,
 } from "recharts";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
-import { computeStats, formatCurrency, formatPercent } from "@/lib/bets";
+import { bankrollSeries, computeStats, formatCurrency, formatPercent } from "@/lib/bets";
 import { useBets, useLookup, useProfile } from "@/lib/queries";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
+import { spToday } from "@/lib/period";
 
 export const Route = createFileRoute("/_authenticated/analise")({
   head: () => ({
@@ -98,6 +101,27 @@ function AnalisePage() {
       return { name, acerto: Number(s.hitRate.toFixed(1)), volume: subset.length };
     });
   }, [bets, sports]);
+
+  const evolution = useMemo(
+    () => bankrollSeries(bets, Number(profile?.initial_bankroll ?? 0)),
+    [bets, profile?.initial_bankroll],
+  );
+
+  // Meta mensal de lucro (preferência local do usuário, sem alterar o banco).
+  const [goal, setGoal] = useState(0);
+  useEffect(() => {
+    const stored = window.localStorage.getItem("vt-monthly-goal");
+    if (stored) setGoal(Number(stored) || 0);
+  }, []);
+
+  const monthProfit = useMemo(() => {
+    const month = spToday().slice(0, 7);
+    return bets
+      .filter((bet) => bet.bet_date.startsWith(month))
+      .reduce((sum, bet) => sum + bet.profit, 0);
+  }, [bets]);
+
+  const goalProgress = goal > 0 ? Math.min(100, (monthProfit / goal) * 100) : 0;
 
   const kpis = [
     { label: "Apostas", value: String(stats.total) },
@@ -224,6 +248,89 @@ function AnalisePage() {
           )}
         </CardContent>
       </Card>
+
+      <div className="grid gap-4 lg:grid-cols-3">
+        <Card className="kt-card rounded-xl border border-slate-200 bg-white shadow-sm lg:col-span-2">
+          <CardHeader className="border-b border-slate-100 pb-3">
+            <CardTitle className="text-base font-bold text-slate-900">Evolução da banca</CardTitle>
+            <CardDescription className="text-slate-500">
+              Saldo acumulado a partir da banca inicial
+            </CardDescription>
+          </CardHeader>
+          <CardContent className="h-72 pt-4">
+            {evolution.length === 0 ? (
+              <p className="py-10 text-center text-sm text-slate-500">Sem dados suficientes.</p>
+            ) : (
+              <ResponsiveContainer width="100%" height="100%">
+                <LineChart data={evolution}>
+                  <CartesianGrid stroke="#f1f5f9" vertical={false} />
+                  <XAxis dataKey="label" stroke="#64748b" fontSize={11} tickLine={false} />
+                  <YAxis stroke="#64748b" fontSize={12} tickLine={false} />
+                  <Tooltip
+                    contentStyle={tooltipStyle}
+                    formatter={(v: number) => formatCurrency(v, currency)}
+                  />
+                  <Line
+                    type="monotone"
+                    dataKey="banca"
+                    stroke="#10b981"
+                    strokeWidth={2.5}
+                    dot={false}
+                  />
+                </LineChart>
+              </ResponsiveContainer>
+            )}
+          </CardContent>
+        </Card>
+
+        <Card className="kt-card rounded-xl border border-slate-200 bg-white shadow-sm">
+          <CardHeader className="border-b border-slate-100 pb-3">
+            <CardTitle className="text-base font-bold text-slate-900">Meta do mês</CardTitle>
+            <CardDescription className="text-slate-500">
+              Comparação entre lucro do mês e sua meta
+            </CardDescription>
+          </CardHeader>
+          <CardContent className="space-y-4 pt-4">
+            <div className="space-y-2">
+              <Label htmlFor="monthly-goal" className="text-slate-700">
+                Meta de lucro mensal
+              </Label>
+              <Input
+                id="monthly-goal"
+                type="number"
+                min={0}
+                step="10"
+                value={goal || ""}
+                placeholder="0"
+                onChange={(event) => {
+                  const value = Number(event.target.value) || 0;
+                  setGoal(value);
+                  window.localStorage.setItem("vt-monthly-goal", String(value));
+                }}
+              />
+            </div>
+            <p className="text-sm text-slate-600">
+              Lucro do mês:{" "}
+              <span
+                className={`font-bold ${monthProfit >= 0 ? "text-emerald-600" : "text-red-500"}`}
+              >
+                {formatCurrency(monthProfit, currency)}
+              </span>
+            </p>
+            <div className="h-2 w-full overflow-hidden rounded-full bg-slate-100">
+              <div
+                className="h-full rounded-full bg-emerald-500"
+                style={{ width: `${Math.max(0, goalProgress)}%` }}
+              />
+            </div>
+            <p className="text-xs text-slate-500">
+              {goal > 0
+                ? `${goalProgress.toFixed(0)}% da meta de ${formatCurrency(goal, currency)}`
+                : "Defina uma meta para acompanhar o progresso."}
+            </p>
+          </CardContent>
+        </Card>
+      </div>
     </div>
   );
 }

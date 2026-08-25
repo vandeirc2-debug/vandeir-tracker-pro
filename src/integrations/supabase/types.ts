@@ -132,18 +132,21 @@ export type Database = {
           created_at: string
           id: string
           name: string
+          name_key: string | null
           user_id: string
         }
         Insert: {
           created_at?: string
           id?: string
           name: string
+          name_key?: string | null
           user_id: string
         }
         Update: {
           created_at?: string
           id?: string
           name?: string
+          name_key?: string | null
           user_id?: string
         }
         Relationships: []
@@ -189,6 +192,42 @@ export type Database = {
           },
         ]
       }
+      merge_audit: {
+        Row: {
+          bets_moved: number
+          created_at: string
+          entity: string
+          id: string
+          source_id: string
+          source_name: string
+          target_id: string
+          target_name: string
+          user_id: string
+        }
+        Insert: {
+          bets_moved?: number
+          created_at?: string
+          entity: string
+          id?: string
+          source_id: string
+          source_name: string
+          target_id: string
+          target_name: string
+          user_id: string
+        }
+        Update: {
+          bets_moved?: number
+          created_at?: string
+          entity?: string
+          id?: string
+          source_id?: string
+          source_name?: string
+          target_id?: string
+          target_name?: string
+          user_id?: string
+        }
+        Relationships: []
+      }
       profiles: {
         Row: {
           created_at: string
@@ -221,18 +260,21 @@ export type Database = {
           created_at: string
           id: string
           name: string
+          name_key: string | null
           user_id: string
         }
         Insert: {
           created_at?: string
           id?: string
           name: string
+          name_key?: string | null
           user_id: string
         }
         Update: {
           created_at?: string
           id?: string
           name?: string
+          name_key?: string | null
           user_id?: string
         }
         Relationships: []
@@ -369,6 +411,7 @@ export type Database = {
           id: string
           is_active: boolean
           name: string
+          name_key: string | null
           notes: string | null
           user_id: string
         }
@@ -377,6 +420,7 @@ export type Database = {
           id?: string
           is_active?: boolean
           name: string
+          name_key?: string | null
           notes?: string | null
           user_id: string
         }
@@ -385,6 +429,7 @@ export type Database = {
           id?: string
           is_active?: boolean
           name?: string
+          name_key?: string | null
           notes?: string | null
           user_id?: string
         }
@@ -395,7 +440,11 @@ export type Database = {
       [_ in never]: never
     }
     Functions: {
-      [_ in never]: never
+      merge_lookup_entity: {
+        Args: { _entity: string; _source: string; _target: string }
+        Returns: number
+      }
+      normalize_name: { Args: { _name: string }; Returns: string }
     }
     Enums: {
       bet_status:

@@ -1,5 +1,6 @@
 import { createServerFn } from "@tanstack/react-start";
 import { z } from "zod";
+import { normalizeName } from "@/lib/normalize";
 import { supabase } from "@/integrations/supabase/client";
 import { attachSupabaseAuth } from "@/integrations/supabase/auth-attacher";
 import { supabaseAdmin } from "@/integrations/supabase/client.server";
@@ -62,19 +63,21 @@ export const importBetsCsv = createServerFn({ method: "POST" })
       const { data: existing, error: findError } = await supabaseAdmin
         .from(table)
         .select("id, name")
-        .eq("user_id", userId)
-        .ilike("name", normalizedName);
-      
+        .eq("user_id", userId);
+
       if (findError) {
         console.error(`Error finding ${table}:`, findError);
         throw findError;
       }
 
       if (existing && existing.length > 0) {
-        // Find exact case match if possible, otherwise use the first one
-        const rows = existing as any[];
-        const exactMatch = rows.find(e => e.name === normalizedName);
-        return exactMatch ? (exactMatch.id as string) : (rows[0].id as string);
+        const rows = existing as { id: string; name: string }[];
+        // Reaproveita cadastro equivalente (sem acento/plural/pontuação) para não duplicar.
+        const key = normalizeName(normalizedName);
+        const match =
+          rows.find((e) => e.name === normalizedName) ??
+          rows.find((e) => normalizeName(e.name) === key);
+        if (match) return match.id;
       }
 
       const { data: created, error } = await supabaseAdmin
