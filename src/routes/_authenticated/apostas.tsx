@@ -28,6 +28,8 @@ import { importBetsCsv } from "@/lib/import.functions";
 import { useServerFn } from "@tanstack/react-start";
 import { useAuth } from "@/lib/auth";
 import { BetDialog } from "@/components/BetDialog";
+import { spDate, periodRange, inRange, PERIOD_OPTIONS, type PeriodKey } from "@/lib/period";
+import { findPossibleDuplicate } from "@/lib/analytics";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
@@ -86,14 +88,8 @@ function statusTone(status: Bet["status"]) {
   return "bg-slate-100 text-slate-700 border-slate-200";
 }
 
-function getLocalDateString(offsetDays = 0) {
-  const d = new Date();
-  d.setDate(d.getDate() + offsetDays);
-  const year = d.getFullYear();
-  const month = String(d.getMonth() + 1).padStart(2, "0");
-  const day = String(d.getDate()).padStart(2, "0");
-  return `${year}-${month}-${day}`;
-}
+// Datas sempre no fuso do app (America/Sao_Paulo), igual ao Dashboard e Relatórios.
+const getLocalDateString = (offsetDays = 0) => spDate(offsetDays);
 
 function BetsPage() {
   const { data: bets = [], isLoading, refetch } = useBets();
@@ -117,6 +113,7 @@ function BetsPage() {
   const [sport, setSport] = useState(ALL);
   const [bookmaker, setBookmaker] = useState(ALL);
   const [dateFilter, setDateFilter] = useState("all");
+  const [period, setPeriod] = useState<PeriodKey>("all");
 
   const [startDate, setStartDate] = useState("");
   const [endDate, setEndDate] = useState("");
@@ -208,17 +205,43 @@ function BetsPage() {
       if (dateFilter === "today" && bet.bet_date !== todayStr) return false;
       if (dateFilter === "yesterday" && bet.bet_date !== yesterdayStr) return false;
       if (dateFilter === "tomorrow" && bet.bet_date !== tomorrowStr) return false;
+      if (period !== "all" && !inRange(bet.bet_date, periodRange(period))) return false;
 
       if (startDate && bet.bet_date < startDate) return false;
       if (endDate && bet.bet_date > endDate) return false;
 
       if (search) {
-        const haystack = `${bet.entry} ${bet.market ?? ""} ${bet.competition ?? ""}`.toLowerCase();
-        if (!haystack.includes(search.toLowerCase())) return false;
+        // Busca avançada: entrada, mercado, competição, observações e cadastros.
+        const haystack = [
+          bet.entry,
+          bet.market ?? "",
+          bet.competition ?? "",
+          bet.notes ?? "",
+          nameOf(tipsters, bet.tipster_id),
+          nameOf(sports, bet.sport_id),
+          nameOf(bookmakers, bet.bookmaker_id),
+        ]
+          .join(" ")
+          .toLowerCase();
+        const terms = search.toLowerCase().split(/\s+/).filter(Boolean);
+        if (!terms.every((term) => haystack.includes(term))) return false;
       }
       return true;
     });
-  }, [bets, status, tipster, sport, bookmaker, search, dateFilter, startDate, endDate]);
+  }, [bets, status, tipster, sport, bookmaker, search, dateFilter, period, startDate, endDate, tipsters, sports, bookmakers]);
+
+  // Possíveis duplicidades: mesma data, entrada, odd e stake.
+  const duplicateIds = useMemo(() => {
+    const ids = new Set<string>();
+    for (const bet of bets) {
+      const twin = findPossibleDuplicate(bets, bet);
+      if (twin) {
+        ids.add(bet.id);
+        ids.add(twin.id);
+      }
+    }
+    return ids;
+  }, [bets]);
 
   const stats = useMemo(() => computeStats(filtered), [filtered]);
   const pendingBets = useMemo(() => filtered.filter((b) => b.status === "pendente"), [filtered]);
