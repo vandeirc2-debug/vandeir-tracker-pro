@@ -619,7 +619,8 @@ async function handleMessage(admin: SupabaseAdmin, message: any) {
   await sendMessage(chatId, "Não entendi. Envie a print da aposta ou use /ajuda.");
 }
 
-async function handlePhoto(
+// Exported so the dashboard retry endpoint can reprocess a failed print.
+export async function handlePhoto(
   admin: SupabaseAdmin,
   userId: string,
   chatId: number,
