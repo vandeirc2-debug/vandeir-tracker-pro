@@ -87,7 +87,9 @@ function Dashboard() {
   });
 
   const userName =
-    profile?.display_name?.split(" ")[0] || "Usuário";
+    profile?.display_name?.trim().split(" ")[0] ||
+    user?.email?.split("@")[0] ||
+    "Apostador";
 
   const filtered = useMemo(() => {
     if (period === "all") return bets;
