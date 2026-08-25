@@ -1288,10 +1288,14 @@ async function handleCallback(admin: SupabaseAdmin, callback: any) {
       await answerCallback(callback.id, "Conta não vinculada.");
       return;
     }
-    const patch: Record<string, number> = {};
-    if (parts[1] === "hours") patch["pending_alert_hours"] = Number(parts[2] ?? 12);
-    if (parts[1] === "summary") patch["daily_summary_hour"] = Number(parts[2] ?? 21);
-    if (parts[1] === "open") patch["max_open_bets"] = Number(parts[2] ?? 15);
+    const patch: {
+      pending_alert_hours?: number;
+      daily_summary_hour?: number;
+      max_open_bets?: number;
+    } = {};
+    if (parts[1] === "hours") patch.pending_alert_hours = Number(parts[2] ?? 12);
+    if (parts[1] === "summary") patch.daily_summary_hour = Number(parts[2] ?? 21);
+    if (parts[1] === "open") patch.max_open_bets = Number(parts[2] ?? 15);
     if (Object.keys(patch).length) await admin.from("telegram_prefs").update(patch).eq("user_id", userId);
     const prefs = await getFullPrefs(admin, userId);
     await answerCallback(callback.id, "Atualizado.");
