@@ -120,6 +120,7 @@ function BetsPage() {
 
   const hasActiveFilters =
     search.trim() !== "" ||
+    period !== "all" ||
     status !== ALL ||
     tipster !== ALL ||
     sport !== ALL ||
@@ -626,7 +627,7 @@ function BetsPage() {
       <Card className="kt-card bg-white border-slate-200 shadow-sm rounded-xl">
         <CardContent className="grid gap-3 pt-5 grid-cols-1 sm:grid-cols-2 lg:grid-cols-6">
           <Input
-            placeholder="Buscar entrada, mercado, competição"
+            placeholder="Buscar entrada, mercado, competição, tipster, casa, observações"
             value={search}
             onChange={(e) => {
               setSearch(e.target.value);
@@ -634,6 +635,24 @@ function BetsPage() {
             }}
             className="sm:col-span-2 lg:col-span-2 bg-white border-slate-300 text-slate-900 placeholder:text-slate-400 focus-visible:ring-slate-400"
           />
+          <Select
+            value={period}
+            onValueChange={(v) => {
+              setPeriod(v as PeriodKey);
+              setPage(1);
+            }}
+          >
+            <SelectTrigger className="bg-white border-slate-300 text-slate-900">
+              <SelectValue placeholder="Período" />
+            </SelectTrigger>
+            <SelectContent className="bg-white border-slate-200 text-slate-900">
+              {PERIOD_OPTIONS.map((option) => (
+                <SelectItem key={option.value} value={option.value}>
+                  {option.label}
+                </SelectItem>
+              ))}
+            </SelectContent>
+          </Select>
           <Select
             value={bookmaker}
             onValueChange={(v) => {
@@ -897,6 +916,14 @@ function BetsPage() {
                       title={bet.entry}
                     >
                       {bet.entry}
+                      {duplicateIds.has(bet.id) && (
+                        <span
+                          className="ml-2 rounded border border-amber-300 bg-amber-50 px-1.5 py-0.5 text-[10px] font-semibold text-amber-700"
+                          title="Possível duplicidade: mesma data, entrada, odd e stake"
+                        >
+                          ⚠ possível duplicada
+                        </span>
+                      )}
                     </TableCell>
                     <TableCell className="text-slate-700">{bet.market ?? "—"}</TableCell>
                     <TableCell className="text-right text-slate-900 font-medium">
