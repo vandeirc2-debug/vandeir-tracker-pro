@@ -883,49 +883,8 @@ function BetsPage() {
         </Card>
       </div>
 
-      <div className="kt-card flex flex-wrap items-center justify-end gap-4 bg-white p-4 rounded-xl border border-slate-200 shadow-sm">
-        <div className="flex flex-wrap items-center gap-2">
-          <CalendarIcon className="h-4 w-4 text-slate-400" />
-          <span className="text-xs font-medium text-slate-500">Período:</span>
-          <Input
-            type="date"
-            value={startDate}
-            onChange={(e) => {
-              setStartDate(e.target.value);
-              setPage(1);
-            }}
-            className="h-8 w-36 bg-white border-slate-300 text-slate-900 text-xs focus-visible:ring-slate-400"
-          />
-          <span className="text-xs text-slate-400">até</span>
-          <Input
-            type="date"
-            value={endDate}
-            onChange={(e) => {
-              setEndDate(e.target.value);
-              setPage(1);
-            }}
-            className="h-8 w-36 bg-white border-slate-300 text-slate-900 text-xs focus-visible:ring-slate-400"
-          />
-          {(startDate || endDate) && (
-            <Button
-              variant="ghost"
-              size="sm"
-              onClick={() => {
-                setStartDate("");
-                setEndDate("");
-                setPage(1);
-              }}
-              className="h-8 px-2 text-slate-400 hover:text-red-500 hover:bg-red-50"
-              title="Limpar datas"
-            >
-              <X className="h-4 w-4" />
-            </Button>
-          )}
-        </div>
-      </div>
-
       <Card className="kt-card bg-white border-slate-200 shadow-sm rounded-xl">
-        <CardContent className="grid gap-3 pt-5 grid-cols-1 sm:grid-cols-2 lg:grid-cols-6">
+        <CardContent className="grid gap-3 pt-5 grid-cols-1 sm:grid-cols-2 lg:grid-cols-9">
           <Input
             placeholder="Buscar entrada, mercado, competição, tipster, casa, observações"
             value={search}
@@ -1029,6 +988,44 @@ function BetsPage() {
               ))}
             </SelectContent>
           </Select>
+          <div className="col-span-1 sm:col-span-2 lg:col-span-2 flex flex-wrap items-center gap-2">
+            <CalendarIcon className="h-4 w-4 text-slate-400" />
+            <span className="text-xs font-medium text-slate-500">Período:</span>
+            <Input
+              type="date"
+              value={startDate}
+              onChange={(e) => {
+                setStartDate(e.target.value);
+                setPage(1);
+              }}
+              className="h-9 w-28 bg-white border-slate-300 text-slate-900 text-xs focus-visible:ring-slate-400"
+            />
+            <span className="text-xs text-slate-400">até</span>
+            <Input
+              type="date"
+              value={endDate}
+              onChange={(e) => {
+                setEndDate(e.target.value);
+                setPage(1);
+              }}
+              className="h-9 w-28 bg-white border-slate-300 text-slate-900 text-xs focus-visible:ring-slate-400"
+            />
+            {(startDate || endDate) && (
+              <Button
+                variant="ghost"
+                size="sm"
+                onClick={() => {
+                  setStartDate("");
+                  setEndDate("");
+                  setPage(1);
+                }}
+                className="h-8 px-2 text-slate-400 hover:text-red-500 hover:bg-red-50"
+                title="Limpar datas"
+              >
+                <X className="h-4 w-4" />
+              </Button>
+            )}
+          </div>
         </CardContent>
       </Card>
 
