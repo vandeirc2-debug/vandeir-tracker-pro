@@ -201,8 +201,10 @@ function BetsPage() {
   const [groupByHouse, setGroupByHouse] = useState(false);
   const [groupToggleTouched, setGroupToggleTouched] = useState(false);
   const [collapsedGroups, setCollapsedGroups] = useState<string[]>([]);
-  const [groupResult, setGroupResult] = useState<{ name: string; ids: string[] } | null>(null);
+  const [groupResult, setGroupResult] = useState<{ name: string; bets: Bet[] } | null>(null);
   const [groupResultStatus, setGroupResultStatus] = useState<BetStatus>("green");
+  const [groupStatuses, setGroupStatuses] = useState<Record<string, BetStatus>>({});
+  const [applyAllConfirm, setApplyAllConfirm] = useState(false);
   const [groupSaving, setGroupSaving] = useState(false);
 
 
