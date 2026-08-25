@@ -1206,7 +1206,11 @@ export async function handlePhoto(
     if (jobId) await admin.from("telegram_jobs").update({ status: "error", error }).eq("id", jobId);
   };
 
-  await sendMessage(chatId, "🔎 Lendo a print da aposta… (acompanhe com /fila)");
+  const queueBefore = await pendingQueueCount(admin, userId);
+  await sendMessage(
+    chatId,
+    `🔎 Lendo a print da aposta…${queueBefore > 1 ? ` (${queueBefore} na fila)` : ""}\nAcompanhe com /fila · cancele o que falta com /cancelarfila`,
+  );
 
   const prefs = await getPrefs(admin, userId);
   const parts = parseCaption(caption, await bookmakerNames(admin, userId));
