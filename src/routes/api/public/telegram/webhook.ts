@@ -1483,9 +1483,31 @@ async function handleCallback(admin: SupabaseAdmin, callback: any) {
       await answerCallback(callback.id, "Conta não vinculada.");
       return;
     }
-    const cancelled = await cancelQueue(admin, userId);
-    await answerCallback(callback.id, `${cancelled} item(ns) cancelado(s).`);
-    await sendMessage(chatId, `🚫 <b>${cancelled}</b> item(ns) da fila cancelado(s).`);
+    if (parts[1] === "cancel") {
+      const cancelled = await cancelQueue(admin, userId);
+      await answerCallback(callback.id, `${cancelled} item(ns) cancelado(s).`);
+      await sendMessage(chatId, `🚫 <b>${cancelled}</b> item(ns) da fila cancelado(s).`);
+      return;
+    }
+    const { data: drafts } = await admin
+      .from("telegram_drafts")
+      .select("id, payload, confidence")
+      .eq("user_id", userId)
+      .eq("status", "review")
+      .order("created_at", { ascending: false })
+      .limit(5);
+    await answerCallback(callback.id, drafts?.length ? "Enviando revisões" : "Nada em revisão");
+    if (!drafts?.length) {
+      await sendMessage(chatId, "✅ Nenhuma leitura aguardando revisão.");
+      return;
+    }
+    for (const draft of drafts) {
+      await sendMessage(
+        chatId,
+        draftText((draft.payload ?? {}) as unknown as DraftPayload, Number(draft.confidence ?? 1)),
+        draftKeyboard(draft.id),
+      );
+    }
     return;
   }
 
