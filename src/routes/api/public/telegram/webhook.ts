@@ -765,6 +765,141 @@ async function handleMessage(admin: SupabaseAdmin, message: any) {
     return;
   }
 
+  // --- EDIÇÃO GUIADA: o próximo texto enviado é o valor do campo escolhido ---
+  if (text && !text.startsWith("/")) {
+    const session = await getSession(admin, chatId, userId);
+    if (session) {
+      await applyGuidedEdit(admin, userId, chatId, session, text);
+      return;
+    }
+  }
+  if (lower.startsWith("/cancelar")) {
+    await clearSession(admin, chatId);
+    await sendMessage(chatId, "🚫 Edição encerrada.");
+    return;
+  }
+
+  // --- RELATÓRIOS RÁPIDOS ---
+  if (lower.startsWith("/resumo")) {
+    await sendMessage(chatId, await reportResumo(admin, userId));
+    return;
+  }
+  if (lower.startsWith("/semana")) {
+    await sendMessage(chatId, await reportSemana(admin, userId));
+    return;
+  }
+  if (lower.startsWith("/banca")) {
+    await sendMessage(chatId, await reportBanca(admin, userId));
+    return;
+  }
+  if (lower.startsWith("/tipster")) {
+    const name = text.split(/\s+/).slice(1).join(" ").trim();
+    if (!name) {
+      await sendMessage(chatId, "Envie assim: <code>/tipster NOME</code>");
+      return;
+    }
+    await sendMessage(chatId, await reportTipster(admin, userId, name));
+    return;
+  }
+  if (lower.startsWith("/casa")) {
+    const name = text.split(/\s+/).slice(1).join(" ").trim();
+    if (!name) {
+      await sendMessage(chatId, "Envie assim: <code>/casa NOME</code>");
+      return;
+    }
+    await sendMessage(chatId, await reportCasa(admin, userId, name));
+    return;
+  }
+  if (lower.startsWith("/risco")) {
+    const prefs = await getFullPrefs(admin, userId);
+    await sendMessage(chatId, await reportRisco(admin, userId, prefs), muteKeyboard());
+    return;
+  }
+  if (lower.startsWith("/lembretes")) {
+    const prefs = await getFullPrefs(admin, userId);
+    await sendMessage(chatId, remindersText(prefs), remindersKeyboard(prefs));
+    return;
+  }
+  if (lower.startsWith("/silenciar")) {
+    const hours = Number((text.split(/\s+/)[1] ?? "12").replace(/\D/g, "")) || 12;
+    const until = new Date(Date.now() + hours * 3600 * 1000).toISOString();
+    await admin.from("telegram_prefs").update({ alerts_muted_until: until }).eq("user_id", userId);
+    await sendMessage(chatId, `🔇 Alertas silenciados por <b>${hours}h</b>.`, muteKeyboard());
+    return;
+  }
+  if (lower.startsWith("/limites") || lower.startsWith("/limite")) {
+    const args = text.split(/\s+/).slice(1);
+    const prefs = await getFullPrefs(admin, userId);
+    if (args.length >= 2) {
+      const target = (args[0] ?? "").toLowerCase();
+      const numeric = Number((args[1] ?? "").replace(/\./g, "").replace(",", "."));
+      const patch: {
+        max_stake?: number;
+        max_daily_loss?: number;
+        max_house_exposure?: number;
+        max_red_streak?: number;
+        max_open_bets?: number;
+      } = {};
+      if (!Number.isFinite(numeric) || numeric < 0) {
+        await sendMessage(chatId, "⚠️ Envie um número válido. Ex.: <code>/limite stake 100</code>");
+        return;
+      }
+      if (target.startsWith("stake")) patch.max_stake = numeric;
+      else if (target.startsWith("perda")) patch.max_daily_loss = numeric;
+      else if (target.startsWith("casa")) patch.max_house_exposure = numeric;
+      else if (target.startsWith("red")) patch.max_red_streak = Math.round(numeric);
+      else if (target.startsWith("abert")) patch.max_open_bets = Math.round(numeric);
+      else {
+        await sendMessage(chatId, "⚠️ Use: stake, perda, casa, reds ou abertas.");
+        return;
+      }
+      await admin.from("telegram_prefs").update(patch).eq("user_id", userId);
+      await sendMessage(chatId, "✅ Limite atualizado.\n\n" + (await reportRisco(admin, userId, await getFullPrefs(admin, userId))));
+      return;
+    }
+    await sendMessage(
+      chatId,
+      `${await reportRisco(admin, userId, prefs)}\n\nPara ajustar: <code>/limite stake 100</code>, <code>/limite perda 300</code>, <code>/limite casa 500</code>, <code>/limite reds 3</code>, <code>/limite abertas 15</code>. Use 0 para desligar.`,
+      muteKeyboard(),
+    );
+    return;
+  }
+  if (lower.startsWith("/revisar")) {
+    const { data: drafts } = await admin
+      .from("telegram_drafts")
+      .select("id, payload, confidence")
+      .eq("user_id", userId)
+      .eq("status", "review")
+      .order("created_at", { ascending: false })
+      .limit(5);
+    if (!drafts?.length) {
+      await sendMessage(chatId, "✅ Nenhuma leitura aguardando revisão.");
+      return;
+    }
+    for (const draft of drafts) {
+      const payload = (draft.payload ?? {}) as unknown as DraftPayload;
+      await sendMessage(chatId, draftText(payload, Number(draft.confidence ?? 1)), draftKeyboard(draft.id));
+    }
+    return;
+  }
+  if (lower.startsWith("/cancelarfila")) {
+    const cancelled = await cancelQueue(admin, userId);
+    await sendMessage(chatId, `🚫 <b>${cancelled}</b> item(ns) da fila cancelado(s).`);
+    return;
+  }
+  if (lower.startsWith("/confirmacao")) {
+    const prefs = await getFullPrefs(admin, userId);
+    const next = !prefs.require_confirmation;
+    await admin.from("telegram_prefs").update({ require_confirmation: next }).eq("user_id", userId);
+    await sendMessage(
+      chatId,
+      next
+        ? "✅ Confirmação ligada: sempre mostro o resumo antes de salvar."
+        : "⚡ Confirmação desligada: leituras com alta confiança são salvas direto (as de baixa confiança continuam indo para revisão).",
+    );
+    return;
+  }
+
   // --- COMANDO LIMPAR APOSTAS ---
   if (lower.startsWith("/limparapostas")) {
     const { error } = await admin.from("bets").delete().eq("user_id", userId);
