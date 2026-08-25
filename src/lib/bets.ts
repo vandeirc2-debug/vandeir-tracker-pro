@@ -11,6 +11,17 @@ export const STATUS_LABEL: Record<BetStatus, string> = {
   cashout: "Cashout",
 };
 
+// Text marks so status is never conveyed by color alone (accessibility).
+export const STATUS_MARK: Record<BetStatus, string> = {
+  pendente: "⏳",
+  green: "✓",
+  meio_green: "½✓",
+  red: "✕",
+  meio_red: "½✕",
+  anulada: "–",
+  cashout: "↺",
+};
+
 export const STATUS_LIST: BetStatus[] = [
   "pendente",
   "green",
