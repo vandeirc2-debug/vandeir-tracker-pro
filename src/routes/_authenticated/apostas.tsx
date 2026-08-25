@@ -418,13 +418,13 @@ function BetsPage() {
           market: bet.market,
           odd: bet.odd,
           stake: bet.stake,
-          status: groupResultStatus,
-          profit: profitForStatus(Number(bet.stake) || 0, Number(bet.odd) || 1, groupResultStatus),
+          status: newStatus,
+          profit: profitForStatus(Number(bet.stake) || 0, Number(bet.odd) || 1, newStatus),
           notes: bet.notes,
         });
       }
       toast.success(
-        `${groupResult.ids.length} apostas de ${groupResult.name} marcadas como ${STATUS_LABEL[groupResultStatus]}.`,
+        `${targets.length} aposta${targets.length === 1 ? "" : "s"} de ${groupResult.name} atualizada${targets.length === 1 ? "" : "s"}.`,
       );
       setGroupResult(null);
     } catch (error) {
