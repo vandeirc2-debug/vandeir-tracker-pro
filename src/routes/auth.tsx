@@ -16,13 +16,13 @@ import vtLogo from "@/assets/vt-logo.jpg.asset.json";
 export const Route = createFileRoute("/auth")({
   head: () => ({
     meta: [
-      { title: "Entrar — Vandeir Tracker" },
+      { title: "Entrar — Vandeir Tracker Pro" },
       {
         name: "description",
         content:
-          "Acesse o Vandeir Tracker para centralizar apostas, acompanhar sua banca e analisar resultados.",
+          "Acesse o Vandeir Tracker Pro para centralizar apostas, acompanhar sua banca e analisar resultados.",
       },
-      { property: "og:title", content: "Entrar — Vandeir Tracker" },
+      { property: "og:title", content: "Entrar — Vandeir Tracker Pro" },
       {
         property: "og:description",
         content: "Painel de gestão de apostas: banca, resultados e análises em um só lugar.",
@@ -122,10 +122,10 @@ function AuthPage() {
           <div className="relative flex items-center gap-3">
             <img
               src={vtLogo.url}
-              alt="Vandeir Tracker"
+              alt="Vandeir Tracker Pro"
               className="h-12 w-12 shrink-0 rounded-full object-cover ring-1 ring-white/25"
             />
-            <span className="text-xl font-bold tracking-tight">Vandeir Tracker</span>
+            <span className="text-xl font-bold tracking-tight">Vandeir Tracker Pro</span>
           </div>
 
           <div className="relative max-w-xl">
@@ -196,11 +196,11 @@ function AuthPage() {
             <div className="mb-8 flex items-center gap-3 lg:hidden">
               <img
                 src={vtLogo.url}
-                alt="Vandeir Tracker"
+                alt="Vandeir Tracker Pro"
                 className="h-11 w-11 shrink-0 rounded-full object-cover"
               />
               <span className="text-lg font-bold tracking-tight text-slate-900 dark:text-white">
-                Vandeir Tracker
+                Vandeir Tracker Pro
               </span>
             </div>
 

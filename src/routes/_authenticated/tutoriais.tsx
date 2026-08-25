@@ -10,13 +10,13 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/com
 export const Route = createFileRoute("/_authenticated/tutoriais")({
   head: () => ({
     meta: [
-      { title: "Tutoriais — Vandeir Tracker" },
+      { title: "Tutoriais — Vandeir Tracker Pro" },
       {
         name: "description",
         content: "Aprenda a registrar apostas pelo bot do Telegram, legendas, bancas e comandos.",
       },
-      { property: "og:title", content: "Tutoriais — Vandeir Tracker" },
-      { property: "og:description", content: "Guia do bot, legendas e comandos do Vandeir Tracker." },
+      { property: "og:title", content: "Tutoriais — Vandeir Tracker Pro" },
+      { property: "og:description", content: "Guia do bot, legendas e comandos do Vandeir Tracker Pro." },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary" },
     ],

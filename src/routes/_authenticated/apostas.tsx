@@ -1,4 +1,4 @@
-import { useMemo, useState, useRef } from "react";
+import { useEffect, useMemo, useState, useRef } from "react";
 import { createFileRoute } from "@tanstack/react-router";
 import Papa from "papaparse";
 import {
@@ -50,6 +50,7 @@ import {
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import {
   STATUS_LABEL,
+  STATUS_MARK,
   STATUS_LIST,
   computeStats,
   formatCurrency,
@@ -62,7 +63,7 @@ import { useBets, useDeleteBet, useLookup, useProfile, useSaveBet } from "@/lib/
 export const Route = createFileRoute("/_authenticated/apostas")({
   head: () => ({
     meta: [
-      { title: "Apostas — Vandeir Tracker" },
+      { title: "Apostas — Vandeir Tracker Pro" },
       {
         name: "description",
         content:
@@ -145,6 +146,17 @@ function BetsPage() {
 
   const [open, setOpen] = useState(false);
   const [editing, setEditing] = useState<Bet | null>(null);
+
+  // "Nova Aposta" atalho global (barra lateral / mobile) abre o formulário direto.
+  useEffect(() => {
+    if (typeof window === "undefined") return;
+    const params = new URLSearchParams(window.location.search);
+    if (params.get("new") === "1") {
+      setEditing(null);
+      setOpen(true);
+      window.history.replaceState(null, "", window.location.pathname);
+    }
+  }, []);
 
   const [selectionMode, setSelectionMode] = useState(false);
   const [selectedIds, setSelectedIds] = useState<string[]>([]);
@@ -780,10 +792,10 @@ function BetsPage() {
           </div>
         </CardHeader>
 
-        <CardContent className="overflow-x-auto pt-4 pb-2">
+        <CardContent className="max-h-[70vh] overflow-auto pt-4 pb-2">
           <Table>
             <TableHeader>
-              <TableRow className="border-slate-200 hover:bg-transparent">
+              <TableRow className="border-slate-200 hover:bg-transparent [&>th]:sticky [&>th]:top-0 [&>th]:z-20 [&>th]:bg-white [&>th]:shadow-[inset_0_-1px_0_rgb(226_232_240)] dark:[&>th]:bg-zinc-900">
                 {selectionMode && (
                   <TableHead className="w-10">
                     <input
@@ -880,6 +892,9 @@ function BetsPage() {
                           setQuickProfit(String(bet.profit || ""));
                         }}
                       >
+                        <span aria-hidden="true" className="mr-1">
+                          {STATUS_MARK[bet.status]}
+                        </span>
                         {STATUS_LABEL[bet.status]}
                       </Badge>
                     </TableCell>
@@ -944,7 +959,8 @@ function BetsPage() {
 
             <div className="flex items-center gap-4">
               <span>
-                Página {page} de {totalPages}
+                Página {page} de {totalPages} · {filtered.length} aposta
+                {filtered.length === 1 ? "" : "s"}
               </span>
               <div className="flex items-center gap-1">
                 <Button

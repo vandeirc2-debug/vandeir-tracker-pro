@@ -341,3 +341,56 @@ export function useSaveFinancialTransaction() {
     onSuccess: () => qc.invalidateQueries({ queryKey: ["financial_transactions"] }),
   });
 }
+
+export type TelegramJob = {
+  id: string;
+  status: string;
+  caption: string | null;
+  error: string | null;
+  bet_id: string | null;
+  file_id: string | null;
+  created_at: string;
+  updated_at: string;
+};
+
+export function useTelegramJobs(limit = 30) {
+  const { user } = useAuth();
+  return useQuery({
+    queryKey: ["telegram_jobs", user?.id, limit],
+    enabled: !!user,
+    refetchInterval: 20000,
+    queryFn: async (): Promise<TelegramJob[]> => {
+      const { data, error } = await supabase
+        .from("telegram_jobs")
+        .select("id, status, caption, error, bet_id, file_id, created_at, updated_at")
+        .eq("user_id", user!.id)
+        .order("created_at", { ascending: false })
+        .limit(limit);
+      if (error) throw error;
+      return (data ?? []) as TelegramJob[];
+    },
+  });
+}
+
+export function useTelegramJobRetry() {
+  const { session } = useAuth();
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: async (jobId: string) => {
+      const token = session?.access_token;
+      if (!token) throw new Error("Sua sessão expirou. Entre novamente.");
+      const response = await fetch("/api/telegram/retry", {
+        method: "POST",
+        headers: { Authorization: `Bearer ${token}`, "Content-Type": "application/json" },
+        body: JSON.stringify({ jobId }),
+      });
+      const payload = (await response.json().catch(() => ({}))) as { error?: string };
+      if (!response.ok) throw new Error(payload.error ?? "Não consegui reprocessar a print.");
+      return true;
+    },
+    onSuccess: () => {
+      qc.invalidateQueries({ queryKey: ["telegram_jobs"] });
+      qc.invalidateQueries({ queryKey: ["bets"] });
+    },
+  });
+}

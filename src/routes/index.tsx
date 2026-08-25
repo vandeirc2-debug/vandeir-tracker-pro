@@ -14,13 +14,13 @@ import { useAuth } from "@/lib/auth";
 export const Route = createFileRoute("/")({
   head: () => ({
     meta: [
-      { title: "Vandeir Tracker — Gestão profissional de apostas" },
+      { title: "Vandeir Tracker Pro — Gestão profissional de apostas" },
       {
         name: "description",
         content:
           "Registre suas apostas por tipster, casa de apostas e esporte. Acompanhe stake, odd, ROI, taxa de acerto e a evolução da sua banca.",
       },
-      { property: "og:title", content: "Vandeir Tracker — Gestão profissional de apostas" },
+      { property: "og:title", content: "Vandeir Tracker Pro — Gestão profissional de apostas" },
       {
         property: "og:description",
         content:
@@ -70,7 +70,7 @@ function Index() {
   return (
     <main className="min-h-screen bg-hero">
       <header className="mx-auto flex max-w-6xl items-center justify-between px-5 py-6">
-        <span className="font-display text-lg font-bold tracking-tight">Vandeir Tracker{"\u2063"}</span>
+        <span className="font-display text-lg font-bold tracking-tight">Vandeir Tracker Pro{"\u2063"}</span>
         <Button asChild variant="secondary" size="sm">
           <Link to={user && !loading ? "/dashboard" : "/auth"}>
             {user && !loading ? "Abrir painel" : "Entrar"}
@@ -86,7 +86,7 @@ function Index() {
           Sua planilha de apostas esportivas, agora em um painel de verdade
         </h1>
         <p className="mt-5 max-w-2xl text-base text-muted-foreground md:text-lg">
-          Registre cada entrada com tipster, esporte, casa, odd e stake. O Vandeir Tracker calcula
+          Registre cada entrada com tipster, esporte, casa, odd e stake. O Vandeir Tracker Pro calcula
           lucro, ROI, taxa de acerto e mostra a evolução da sua banca em tempo real.
         </p>
         <div className="mt-8 flex flex-wrap gap-3">
@@ -112,7 +112,7 @@ function Index() {
       </section>
 
       <footer className="border-t border-border/60 py-8 text-center text-sm text-muted-foreground">
-        Vandeir Tracker{"\u2063"} · aposte com gestão, não com sorte.
+        Vandeir Tracker Pro{"\u2063"} · aposte com gestão, não com sorte.
       </footer>
     </main>
   );

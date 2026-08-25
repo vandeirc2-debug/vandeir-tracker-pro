@@ -24,6 +24,7 @@ import { Route as AuthenticatedTipstersRouteImport } from './routes/_authenticat
 import { Route as AuthenticatedTutoriaisRouteImport } from './routes/_authenticated/tutoriais'
 import { Route as ApiBetsScanRouteImport } from './routes/api/bets/scan'
 import { Route as ApiTelegramReconnectRouteImport } from './routes/api/telegram/reconnect'
+import { Route as ApiTelegramRetryRouteImport } from './routes/api/telegram/retry'
 import { Route as ApiPublicTelegramWebhookRouteImport } from './routes/api/public/telegram/webhook'
 
 const IndexRoute = IndexRouteImport.update({
@@ -101,6 +102,11 @@ const ApiTelegramReconnectRoute = ApiTelegramReconnectRouteImport.update({
   path: '/api/telegram/reconnect',
   getParentRoute: () => rootRouteImport,
 } as any)
+const ApiTelegramRetryRoute = ApiTelegramRetryRouteImport.update({
+  id: '/api/telegram/retry',
+  path: '/api/telegram/retry',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const ApiPublicTelegramWebhookRoute =
   ApiPublicTelegramWebhookRouteImport.update({
     id: '/api/public/telegram/webhook',
@@ -123,6 +129,7 @@ export interface FileRoutesByFullPath {
   '/tutoriais': typeof AuthenticatedTutoriaisRoute
   '/api/bets/scan': typeof ApiBetsScanRoute
   '/api/telegram/reconnect': typeof ApiTelegramReconnectRoute
+  '/api/telegram/retry': typeof ApiTelegramRetryRoute
   '/api/public/telegram/webhook': typeof ApiPublicTelegramWebhookRoute
 }
 export interface FileRoutesByTo {
@@ -140,6 +147,7 @@ export interface FileRoutesByTo {
   '/tutoriais': typeof AuthenticatedTutoriaisRoute
   '/api/bets/scan': typeof ApiBetsScanRoute
   '/api/telegram/reconnect': typeof ApiTelegramReconnectRoute
+  '/api/telegram/retry': typeof ApiTelegramRetryRoute
   '/api/public/telegram/webhook': typeof ApiPublicTelegramWebhookRoute
 }
 export interface FileRoutesById {
@@ -159,6 +167,7 @@ export interface FileRoutesById {
   '/_authenticated/tutoriais': typeof AuthenticatedTutoriaisRoute
   '/api/bets/scan': typeof ApiBetsScanRoute
   '/api/telegram/reconnect': typeof ApiTelegramReconnectRoute
+  '/api/telegram/retry': typeof ApiTelegramRetryRoute
   '/api/public/telegram/webhook': typeof ApiPublicTelegramWebhookRoute
 }
 export interface FileRouteTypes {
@@ -178,6 +187,7 @@ export interface FileRouteTypes {
     | '/tutoriais'
     | '/api/bets/scan'
     | '/api/telegram/reconnect'
+    | '/api/telegram/retry'
     | '/api/public/telegram/webhook'
   fileRoutesByTo: FileRoutesByTo
   to:
@@ -195,6 +205,7 @@ export interface FileRouteTypes {
     | '/tutoriais'
     | '/api/bets/scan'
     | '/api/telegram/reconnect'
+    | '/api/telegram/retry'
     | '/api/public/telegram/webhook'
   id:
     | '__root__'
@@ -213,6 +224,7 @@ export interface FileRouteTypes {
     | '/_authenticated/tutoriais'
     | '/api/bets/scan'
     | '/api/telegram/reconnect'
+    | '/api/telegram/retry'
     | '/api/public/telegram/webhook'
   fileRoutesById: FileRoutesById
 }
@@ -222,6 +234,7 @@ export interface RootRouteChildren {
   AuthRoute: typeof AuthRoute
   ApiBetsScanRoute: typeof ApiBetsScanRoute
   ApiTelegramReconnectRoute: typeof ApiTelegramReconnectRoute
+  ApiTelegramRetryRoute: typeof ApiTelegramRetryRoute
   ApiPublicTelegramWebhookRoute: typeof ApiPublicTelegramWebhookRoute
 }
 
@@ -332,6 +345,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ApiTelegramReconnectRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/api/telegram/retry': {
+      id: '/api/telegram/retry'
+      path: '/api/telegram/retry'
+      fullPath: '/api/telegram/retry'
+      preLoaderRoute: typeof ApiTelegramRetryRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/api/public/telegram/webhook': {
       id: '/api/public/telegram/webhook'
       path: '/api/public/telegram/webhook'
@@ -377,6 +397,7 @@ const rootRouteChildren: RootRouteChildren = {
   AuthRoute: AuthRoute,
   ApiBetsScanRoute: ApiBetsScanRoute,
   ApiTelegramReconnectRoute: ApiTelegramReconnectRoute,
+  ApiTelegramRetryRoute: ApiTelegramRetryRoute,
   ApiPublicTelegramWebhookRoute: ApiPublicTelegramWebhookRoute,
 }
 export const routeTree = rootRouteImport

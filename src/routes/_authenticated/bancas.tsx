@@ -8,7 +8,7 @@ import { useBets, useLookup, useProfile } from "@/lib/queries";
 export const Route = createFileRoute("/_authenticated/bancas")({
   head: () => ({
     meta: [
-      { title: "Bancas — Vandeir Tracker" },
+      { title: "Bancas — Vandeir Tracker Pro" },
       {
         name: "description",
         content: "Compare o desempenho de cada banca: volume apostado, lucro e ROI.",

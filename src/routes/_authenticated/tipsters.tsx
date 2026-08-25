@@ -20,7 +20,7 @@ import { useBets, useDeleteLookup, useLookup, useProfile, useSaveLookup } from "
 export const Route = createFileRoute("/_authenticated/tipsters")({
   head: () => ({
     meta: [
-      { title: "Tipsters — Vandeir Tracker" },
+      { title: "Tipsters — Vandeir Tracker Pro" },
       {
         name: "description",
         content: "Compare o desempenho dos seus tipsters: lucro, ROI, acerto e volume apostado.",

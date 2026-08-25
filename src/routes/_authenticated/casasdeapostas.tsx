@@ -20,7 +20,7 @@ import { useBets, useDeleteLookup, useLookup, useProfile, useSaveLookup } from "
 export const Route = createFileRoute("/_authenticated/casasdeapostas")({
   head: () => ({
     meta: [
-      { title: "Casas de Apostas — Vandeir Tracker" },
+      { title: "Casas de Apostas — Vandeir Tracker Pro" },
       {
         name: "description",
         content: "Acompanhe e gerencie as casas de apostas onde você opera.",

@@ -4,6 +4,7 @@ import { Plus, Trash2, Settings, Wallet, Trophy, Building2, User } from "lucide-
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { TelegramCard } from "@/components/TelegramCard";
+import { TelegramMonitor } from "@/components/TelegramMonitor";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -26,7 +27,7 @@ import {
 export const Route = createFileRoute("/_authenticated/cadastros")({
   head: () => ({
     meta: [
-      { title: "Perfil e Cadastros — Vandeir Tracker" },
+      { title: "Perfil e Cadastros — Vandeir Tracker Pro" },
       {
         name: "description",
         content: "Gerencie casas de apostas, esportes, banca inicial e moeda.",
@@ -248,6 +249,7 @@ function CadastrosPage() {
           {/* Card do Telegram mantido do seu código original */}
           <div className="kt-card bg-white rounded-xl shadow-sm border border-slate-200 overflow-hidden">
             <TelegramCard />
+            <TelegramMonitor />
           </div>
         </div>
 

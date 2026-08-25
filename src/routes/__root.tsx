@@ -80,13 +80,13 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
     meta: [
       { charSet: "utf-8" },
       { name: "viewport", content: "width=device-width, initial-scale=1" },
-      { title: "Vandeir Tracker — Gestão de apostas esportivas" },
+      { title: "Vandeir Tracker Pro — Gestão de apostas esportivas" },
       {
         name: "description",
         content:
           "Controle profissional das suas apostas: tipsters, casas, stake, odds, ROI e evolução da banca.",
       },
-      { property: "og:title", content: "Vandeir Tracker — Gestão de apostas esportivas" },
+      { property: "og:title", content: "Vandeir Tracker Pro — Gestão de apostas esportivas" },
       {
         property: "og:description",
         content: "Gestão profissional de banca: tipsters, casas, esportes, stake e ROI.",

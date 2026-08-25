@@ -361,7 +361,7 @@ async function handleMessage(admin: SupabaseAdmin, message: any) {
   }
 
   if (lower.startsWith("/status")) {
-    await sendMessage(chatId, "✅ Este chat está vinculado à sua conta do Vandeir Tracker.");
+    await sendMessage(chatId, "✅ Este chat está vinculado à sua conta do Vandeir Tracker Pro.");
     return;
   }
 
@@ -619,7 +619,8 @@ async function handleMessage(admin: SupabaseAdmin, message: any) {
   await sendMessage(chatId, "Não entendi. Envie a print da aposta ou use /ajuda.");
 }
 
-async function handlePhoto(
+// Exported so the dashboard retry endpoint can reprocess a failed print.
+export async function handlePhoto(
   admin: SupabaseAdmin,
   userId: string,
   chatId: number,

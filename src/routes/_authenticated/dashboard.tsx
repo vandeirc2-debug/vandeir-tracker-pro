@@ -36,11 +36,12 @@ import {
 import { Button } from "@/components/ui/button";
 import { computeStats, formatCurrency, formatPercent } from "@/lib/bets";
 import { useBets, useLookup, useProfile } from "@/lib/queries";
+import { useAuth } from "@/lib/auth";
 
 export const Route = createFileRoute("/_authenticated/dashboard")({
   head: () => ({
     meta: [
-      { title: "Dashboard — Vandeir Tracker" },
+      { title: "Dashboard — Vandeir Tracker Pro" },
       {
         name: "description",
         content: "Resumo da banca: lucro, ROI, taxa de acerto e evolução das suas apostas.",
@@ -76,6 +77,7 @@ function Dashboard() {
   const [period, setPeriod] = useState("30");
   const { data: bets = [], isLoading } = useBets();
   const { data: profile } = useProfile();
+  const { user } = useAuth();
   const { data: tipsters = [] } = useLookup("tipsters");
   const { data: sports = [] } = useLookup("sports");
   const { data: bookmakers = [] } = useLookup("bookmakers");
@@ -87,7 +89,9 @@ function Dashboard() {
   });
 
   const userName =
-    profile?.display_name?.split(" ")[0] || "Usuário";
+    profile?.display_name?.trim().split(" ")[0] ||
+    user?.email?.split("@")[0] ||
+    "Apostador";
 
   const filtered = useMemo(() => {
     if (period === "all") return bets;

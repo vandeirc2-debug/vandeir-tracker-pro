@@ -53,7 +53,7 @@ import {
 export const Route = createFileRoute("/_authenticated/financeiro")({
   head: () => ({
     meta: [
-      { title: "Controle de saldo — Vandeir Tracker" },
+      { title: "Controle de saldo — Vandeir Tracker Pro" },
       { name: "description", content: "Depósitos, saques, ajustes e saldo por casa de aposta." },
     ],
   }),
