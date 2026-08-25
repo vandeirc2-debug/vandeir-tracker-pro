@@ -1,6 +1,7 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/lib/auth";
+import { normalizeName } from "@/lib/normalize";
 import { DEFAULT_BOOKMAKERS, DEFAULT_SPORTS, type Bet, type NamedRow } from "@/lib/bets";
 
 export type LookupTable = "tipsters" | "bookmakers" | "sports" | "bankrolls";
@@ -181,7 +182,7 @@ export type MergeAuditRow = {
   entity: string;
   source_name: string;
   target_name: string;
-  moved_bets: number;
+  bets_moved: number;
   created_at: string;
 };
 
@@ -193,7 +194,7 @@ export function useMergeAudit() {
     queryFn: async (): Promise<MergeAuditRow[]> => {
       const { data, error } = await supabase
         .from("merge_audit")
-        .select("id, entity, source_name, target_name, moved_bets, created_at")
+        .select("id, entity, source_name, target_name, bets_moved, created_at")
         .order("created_at", { ascending: false })
         .limit(50);
       if (error) throw error;
@@ -209,8 +210,8 @@ export function useMergeLookup() {
     mutationFn: async (input: { entity: LookupTable; sourceId: string; targetId: string }) => {
       const { data, error } = await supabase.rpc("merge_lookup_entity", {
         _entity: input.entity,
-        _source_id: input.sourceId,
-        _target_id: input.targetId,
+        _source: input.sourceId,
+        _target: input.targetId,
       });
       if (error) throw error;
       return (data ?? 0) as number;
