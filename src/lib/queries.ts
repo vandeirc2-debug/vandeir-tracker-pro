@@ -158,16 +158,95 @@ export function useCreateLookup(table: LookupTable) {
   const qc = useQueryClient();
   return useMutation({
     mutationFn: async (name: string): Promise<string | null> => {
+      const clean = name.trim();
+      if (!clean) return null;
+      // Reaproveita cadastro equivalente em vez de criar duplicado.
+      const equivalent = await findEquivalentRow(table, user!.id, clean);
+      if (equivalent) return equivalent.id;
       const { data, error } = await supabase
         .from(table)
         // eslint-disable-next-line @typescript-eslint/no-explicit-any
-        .insert({ name, user_id: user!.id } as any)
+        .insert({ name: clean, user_id: user!.id } as any)
         .select("id")
         .single();
       if (error) throw error;
       return data?.id ?? null;
     },
     onSuccess: () => qc.invalidateQueries({ queryKey: [table] }),
+  });
+}
+
+export type MergeAuditRow = {
+  id: string;
+  entity: string;
+  source_name: string;
+  target_name: string;
+  moved_bets: number;
+  created_at: string;
+};
+
+export function useMergeAudit() {
+  const { user } = useAuth();
+  return useQuery({
+    queryKey: ["merge_audit", user?.id],
+    enabled: !!user,
+    queryFn: async (): Promise<MergeAuditRow[]> => {
+      const { data, error } = await supabase
+        .from("merge_audit")
+        .select("id, entity, source_name, target_name, moved_bets, created_at")
+        .order("created_at", { ascending: false })
+        .limit(50);
+      if (error) throw error;
+      return (data ?? []) as MergeAuditRow[];
+    },
+  });
+}
+
+/** Mescla dois cadastros equivalentes, movendo as apostas para o destino. */
+export function useMergeLookup() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: async (input: { entity: LookupTable; sourceId: string; targetId: string }) => {
+      const { data, error } = await supabase.rpc("merge_lookup_entity", {
+        _entity: input.entity,
+        _source_id: input.sourceId,
+        _target_id: input.targetId,
+      });
+      if (error) throw error;
+      return (data ?? 0) as number;
+    },
+    onSuccess: (_data, vars) => {
+      qc.invalidateQueries({ queryKey: [vars.entity] });
+      qc.invalidateQueries({ queryKey: ["bets"] });
+      qc.invalidateQueries({ queryKey: ["merge_audit"] });
+      qc.invalidateQueries({ queryKey: ["financial_transactions"] });
+    },
+  });
+}
+
+/** Atualiza o status de várias apostas de uma vez. */
+export function useBulkUpdateBets() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: async (input: { ids: string[]; status: Bet["status"] }) => {
+      const { error } = await supabase
+        .from("bets")
+        .update({ status: input.status })
+        .in("id", input.ids);
+      if (error) throw error;
+    },
+    onSuccess: () => qc.invalidateQueries({ queryKey: ["bets"] }),
+  });
+}
+
+export function useBulkDeleteBets() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: async (ids: string[]) => {
+      const { error } = await supabase.from("bets").delete().in("id", ids);
+      if (error) throw error;
+    },
+    onSuccess: () => qc.invalidateQueries({ queryKey: ["bets"] }),
   });
 }
 
