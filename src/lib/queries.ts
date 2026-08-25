@@ -256,6 +256,7 @@ export type TelegramLink = {
   code: string;
   chat_id: number | null;
   linked_at: string | null;
+  expires_at: string | null;
 };
 
 function randomCode() {
@@ -265,6 +266,12 @@ function randomCode() {
     () => alphabet[Math.floor(Math.random() * alphabet.length)],
   ).join("");
 }
+
+/** Códigos de vínculo valem 30 minutos. */
+function linkExpiry() {
+  return new Date(Date.now() + 30 * 60 * 1000).toISOString();
+}
+
 
 export function useTelegramLink() {
   const { user } = useAuth();
