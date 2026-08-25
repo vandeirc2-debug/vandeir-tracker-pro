@@ -1258,12 +1258,8 @@ export async function handlePhoto(
     return;
   }
   if (!selectedSport) {
+    // Sem esporte a leitura vira baixa confiança e segue para revisão manual.
     console.warn(`[TELEGRAM] SPORT_INFERENCE_FAILED para file_id: ${fileId}. Entry: ${parsed.entry}`);
-    const errorMessage = "Não consegui determinar o esporte desta aposta com segurança. Informe o esporte na legenda (ex.: Futebol) para registrar.";
-    console.log(`[TELEGRAM] [11/12 FINAL_VALIDATION] FAIL - SPORT_INFERENCE_FAILED`);
-    await failJob("SPORT_INFERENCE_FAILED");
-    await sendMessage(chatId, `⚠️ ${errorMessage}`);
-    return;
   }
 
   console.log(`[TELEGRAM] [11/12 FINAL_VALIDATION] SUCCESS`);
