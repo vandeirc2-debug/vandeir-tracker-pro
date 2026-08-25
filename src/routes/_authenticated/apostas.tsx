@@ -993,7 +993,9 @@ function BetsPage() {
             </SelectContent>
           </Select>
           <div className="col-span-1 sm:col-span-2 lg:col-span-2 flex items-center gap-1.5 flex-nowrap min-w-0">
-            <CalendarIcon className="h-4 w-4 shrink-0 text-slate-400" title="Período" />
+            <span className="text-slate-400" title="Período">
+              <CalendarIcon className="h-4 w-4 shrink-0" />
+            </span>
             <Input
               type="date"
               value={startDate}
