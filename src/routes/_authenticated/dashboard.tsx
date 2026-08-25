@@ -36,6 +36,7 @@ import {
 import { Button } from "@/components/ui/button";
 import { computeStats, formatCurrency, formatPercent } from "@/lib/bets";
 import { useBets, useLookup, useProfile } from "@/lib/queries";
+import { useAuth } from "@/lib/auth";
 
 export const Route = createFileRoute("/_authenticated/dashboard")({
   head: () => ({
@@ -76,6 +77,7 @@ function Dashboard() {
   const [period, setPeriod] = useState("30");
   const { data: bets = [], isLoading } = useBets();
   const { data: profile } = useProfile();
+  const { user } = useAuth();
   const { data: tipsters = [] } = useLookup("tipsters");
   const { data: sports = [] } = useLookup("sports");
   const { data: bookmakers = [] } = useLookup("bookmakers");
