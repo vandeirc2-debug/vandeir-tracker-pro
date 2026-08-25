@@ -883,61 +883,7 @@ function BetsPage() {
         </Card>
       </div>
 
-      <div className="kt-card flex flex-wrap items-center justify-between gap-4 bg-white p-4 rounded-xl border border-slate-200 shadow-sm">
-        <div className="flex flex-wrap items-center gap-2">
-          <span className="mr-1 text-sm font-medium text-slate-500">Filtros rápidos:</span>
-          <Button
-            variant="outline"
-            size="sm"
-            onClick={() => {
-              setDateFilter("all");
-              setPage(1);
-            }}
-            className={`rounded-full transition-colors ${dateFilter === "all" && !startDate && !endDate ? "bg-slate-900 text-white border-slate-900" : "bg-white text-slate-600 border-slate-200 hover:bg-slate-50"}`}
-          >
-            <Clock className="mr-1.5 h-4 w-4" /> Todas
-          </Button>
-          <Button
-            variant="outline"
-            size="sm"
-            onClick={() => {
-              setDateFilter("yesterday");
-              setStartDate("");
-              setEndDate("");
-              setPage(1);
-            }}
-            className={`rounded-full transition-colors ${dateFilter === "yesterday" ? "bg-slate-900 text-white border-slate-900" : "bg-white text-slate-600 border-slate-200 hover:bg-slate-50"}`}
-          >
-            Ontem
-          </Button>
-          <Button
-            variant="outline"
-            size="sm"
-            onClick={() => {
-              setDateFilter("today");
-              setStartDate("");
-              setEndDate("");
-              setPage(1);
-            }}
-            className={`rounded-full transition-colors ${dateFilter === "today" ? "bg-slate-900 text-white border-slate-900" : "bg-white text-slate-600 border-slate-200 hover:bg-slate-50"}`}
-          >
-            Hoje
-          </Button>
-          <Button
-            variant="outline"
-            size="sm"
-            onClick={() => {
-              setDateFilter("tomorrow");
-              setStartDate("");
-              setEndDate("");
-              setPage(1);
-            }}
-            className={`rounded-full transition-colors ${dateFilter === "tomorrow" ? "bg-slate-900 text-white border-slate-900" : "bg-white text-slate-600 border-slate-200 hover:bg-slate-50"}`}
-          >
-            Amanhã
-          </Button>
-        </div>
-
+      <div className="kt-card flex flex-wrap items-center justify-end gap-4 bg-white p-4 rounded-xl border border-slate-200 shadow-sm">
         <div className="flex flex-wrap items-center gap-2">
           <CalendarIcon className="h-4 w-4 text-slate-400" />
           <span className="text-xs font-medium text-slate-500">Período:</span>
@@ -946,7 +892,6 @@ function BetsPage() {
             value={startDate}
             onChange={(e) => {
               setStartDate(e.target.value);
-              setDateFilter("");
               setPage(1);
             }}
             className="h-8 w-36 bg-white border-slate-300 text-slate-900 text-xs focus-visible:ring-slate-400"
@@ -957,7 +902,6 @@ function BetsPage() {
             value={endDate}
             onChange={(e) => {
               setEndDate(e.target.value);
-              setDateFilter("");
               setPage(1);
             }}
             className="h-8 w-36 bg-white border-slate-300 text-slate-900 text-xs focus-visible:ring-slate-400"
