@@ -173,6 +173,15 @@ function BetsPage() {
   const [pageSize, setPageSize] = useState("10");
   const [page, setPage] = useState(1);
 
+  const [sortBy, setSortBy] = useState<SortKey>("date_desc");
+  const [groupByHouse, setGroupByHouse] = useState(false);
+  const [groupToggleTouched, setGroupToggleTouched] = useState(false);
+  const [collapsedGroups, setCollapsedGroups] = useState<string[]>([]);
+  const [groupResult, setGroupResult] = useState<{ name: string; ids: string[] } | null>(null);
+  const [groupResultStatus, setGroupResultStatus] = useState<BetStatus>("green");
+  const [groupSaving, setGroupSaving] = useState(false);
+
+
   const nameOf = (list: { id: string; name: string }[], id: string | null) =>
     list.find((item) => item.id === id)?.name ?? "—";
 
