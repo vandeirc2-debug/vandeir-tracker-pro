@@ -318,6 +318,381 @@ async function lookupNames(
   };
 }
 
+// ===================== REVISÃO, EDIÇÃO GUIADA E RISCO =====================
+
+type FullPrefs = Prefs & {
+  require_confirmation: boolean;
+  pending_alert_hours: number;
+  daily_summary_hour: number;
+  max_open_bets: number;
+  max_stake: number;
+  max_daily_loss: number;
+  max_red_streak: number;
+  max_house_exposure: number;
+  alerts_muted_until: string | null;
+};
+
+type DraftRow = {
+  id: string;
+  chat_id: number;
+  message_id: number | null;
+  job_id: string | null;
+  file_id: string | null;
+  file_unique_id: string | null;
+  payload: DraftPayload;
+  confidence: number | null;
+  status: string;
+};
+
+async function getFullPrefs(admin: SupabaseAdmin, userId: string): Promise<FullPrefs> {
+  await getPrefs(admin, userId); // garante que a linha existe
+  const { data } = await admin.from("telegram_prefs").select("*").eq("user_id", userId).maybeSingle();
+  return data as unknown as FullPrefs;
+}
+
+function muteKeyboard() {
+  return {
+    inline_keyboard: [
+      [
+        { text: "🔇 2h", callback_data: "mute|2" },
+        { text: "🔇 12h", callback_data: "mute|12" },
+        { text: "🔇 24h", callback_data: "mute|24" },
+        { text: "🔔 Reativar", callback_data: "mute|0" },
+      ],
+    ],
+  };
+}
+
+function remindersText(prefs: FullPrefs) {
+  const muted = prefs.alerts_muted_until && new Date(prefs.alerts_muted_until).getTime() > Date.now();
+  return [
+    "<b>⏰ Lembretes e alertas</b>",
+    "",
+    `Aviso de pendentes: ${prefs.pending_alert_hours > 0 ? `após <b>${prefs.pending_alert_hours}h</b>` : "<b>desligado</b>"}`,
+    `Resumo diário: ${prefs.daily_summary_hour >= 0 ? `às <b>${String(prefs.daily_summary_hour).padStart(2, "0")}:00</b>` : "<b>desligado</b>"}`,
+    `Alerta de muitas apostas abertas: ${prefs.max_open_bets > 0 ? `acima de <b>${prefs.max_open_bets}</b>` : "<b>desligado</b>"}`,
+    `Confirmação antes de salvar: <b>${prefs.require_confirmation ? "ligada" : "desligada"}</b>`,
+    muted ? "\n🔇 Alertas silenciados temporariamente." : "",
+    "\nToque para ajustar. Limites de risco em /limites.",
+  ]
+    .filter(Boolean)
+    .join("\n");
+}
+
+function remindersKeyboard(prefs: FullPrefs) {
+  const mark = (active: boolean, label: string) => (active ? `• ${label} •` : label);
+  return {
+    inline_keyboard: [
+      [
+        { text: mark(prefs.pending_alert_hours === 6, "Pendentes 6h"), callback_data: "rem|hours|6" },
+        { text: mark(prefs.pending_alert_hours === 12, "12h"), callback_data: "rem|hours|12" },
+        { text: mark(prefs.pending_alert_hours === 24, "24h"), callback_data: "rem|hours|24" },
+        { text: mark(prefs.pending_alert_hours === 0, "Off"), callback_data: "rem|hours|0" },
+      ],
+      [
+        { text: mark(prefs.daily_summary_hour === 9, "Resumo 09h"), callback_data: "rem|summary|9" },
+        { text: mark(prefs.daily_summary_hour === 21, "21h"), callback_data: "rem|summary|21" },
+        { text: mark(prefs.daily_summary_hour === 23, "23h"), callback_data: "rem|summary|23" },
+        { text: mark(prefs.daily_summary_hour < 0, "Off"), callback_data: "rem|summary|-1" },
+      ],
+      [
+        { text: mark(prefs.max_open_bets === 10, "Abertas 10"), callback_data: "rem|open|10" },
+        { text: mark(prefs.max_open_bets === 15, "15"), callback_data: "rem|open|15" },
+        { text: mark(prefs.max_open_bets === 25, "25"), callback_data: "rem|open|25" },
+        { text: mark(prefs.max_open_bets === 0, "Off"), callback_data: "rem|open|0" },
+      ],
+      [{ text: "🔇 Silenciar alertas por 12h", callback_data: "mute|12" }],
+    ],
+  };
+}
+
+async function loadDraft(admin: SupabaseAdmin, userId: string, draftId: string): Promise<DraftRow | null> {
+  if (!draftId) return null;
+  const { data } = await admin
+    .from("telegram_drafts")
+    .select("id, chat_id, message_id, job_id, file_id, file_unique_id, payload, confidence, status")
+    .eq("id", draftId)
+    .eq("user_id", userId)
+    .maybeSingle();
+  if (!data) return null;
+  return { ...data, payload: (data.payload ?? {}) as unknown as DraftPayload } as DraftRow;
+}
+
+async function setSession(
+  admin: SupabaseAdmin,
+  chatId: number,
+  userId: string,
+  mode: "edit_draft" | "edit_bet",
+  targetId: string,
+  field: string,
+) {
+  await admin.from("telegram_sessions").upsert(
+    {
+      chat_id: chatId,
+      user_id: userId,
+      mode,
+      draft_id: mode === "edit_draft" ? targetId : null,
+      bet_id: mode === "edit_bet" ? targetId : null,
+      field,
+    },
+    { onConflict: "chat_id" },
+  );
+}
+
+async function clearSession(admin: SupabaseAdmin, chatId: number) {
+  await admin.from("telegram_sessions").delete().eq("chat_id", chatId);
+}
+
+async function getSession(admin: SupabaseAdmin, chatId: number, userId: string) {
+  const { data } = await admin
+    .from("telegram_sessions")
+    .select("chat_id, mode, draft_id, bet_id, field")
+    .eq("chat_id", chatId)
+    .eq("user_id", userId)
+    .maybeSingle();
+  return data ?? null;
+}
+
+async function pendingQueueCount(admin: SupabaseAdmin, userId: string): Promise<number> {
+  const { count } = await admin
+    .from("telegram_jobs")
+    .select("id", { count: "exact", head: true })
+    .eq("user_id", userId)
+    .in("status", ["pending", "processing"]);
+  return count ?? 0;
+}
+
+async function cancelQueue(admin: SupabaseAdmin, userId: string): Promise<number> {
+  const { data } = await admin
+    .from("telegram_jobs")
+    .update({ status: "cancelled", error: "cancelado pelo usuário" })
+    .eq("user_id", userId)
+    .in("status", ["pending"])
+    .select("id");
+  return data?.length ?? 0;
+}
+
+/** Envia os alertas de risco (respeitando o silenciamento). */
+async function riskFollowUp(
+  admin: SupabaseAdmin,
+  userId: string,
+  chatId: number,
+  prefs: FullPrefs,
+  context: { stake?: number; bookmakerId?: string | null },
+) {
+  if (alertsMuted(prefs)) return;
+  try {
+    const alerts = await evaluateRisk(admin, userId, prefs, context);
+    if (!alerts.length) return;
+    await sendMessage(
+      chatId,
+      `🛡️ <b>Alerta de gestão de risco</b>\n${alerts.map((item) => `• ${item}`).join("\n")}\n\nVeja tudo em /risco.`,
+      muteKeyboard(),
+    );
+  } catch (error) {
+    console.error("[TELEGRAM] falha ao avaliar risco", error);
+  }
+}
+
+/** Salva o rascunho como aposta, checando duplicidade (a menos que force). */
+async function saveDraftBet(
+  admin: SupabaseAdmin,
+  draft: DraftRow,
+  options: { force?: boolean; messageId?: number },
+) {
+  const chatId = Number(draft.chat_id);
+  const userId = (await findUserByChat(admin, chatId)) ?? "";
+  if (!userId) return;
+  const payload = draft.payload;
+
+  if (!options.force) {
+    const reasons = await findDuplicateReasons(admin, userId, payload, draft.file_unique_id);
+    if (reasons.length) {
+      const text = draftText(payload, draft.confidence ?? 1, {
+        title: "⚠️ Possível aposta duplicada",
+        warnings: reasons,
+      });
+      if (options.messageId) await editMessageText(chatId, options.messageId, text, draftKeyboard(draft.id, { duplicate: true }));
+      else await sendMessage(chatId, text, draftKeyboard(draft.id, { duplicate: true }));
+      return;
+    }
+  }
+
+  if (!payload.entry || payload.odd == null || payload.stake == null) {
+    await sendMessage(chatId, "⚠️ Faltam entrada, odd ou stake. Toque em ✏️ Editar para completar.");
+    return;
+  }
+
+  const prefs = await getFullPrefs(admin, userId);
+  const bookmakerId = (await resolveLookup(admin, "bookmakers", userId, payload.bookmaker)) ?? prefs.last_bookmaker_id;
+  const tipsterId = (await resolveLookup(admin, "tipsters", userId, payload.tipster)) ?? prefs.last_tipster_id;
+  const bankrollId = (await resolveLookup(admin, "bankrolls", userId, payload.bankroll)) ?? prefs.last_bankroll_id;
+  const sportId = await resolveLookup(admin, "sports", userId, normalizeSportForStorage(payload.sport));
+
+  const { data: bet, error } = await admin
+    .from("bets")
+    .insert({
+      user_id: userId,
+      bet_date: payload.date ?? saoPauloDate(),
+      tipster_id: tipsterId,
+      bookmaker_id: bookmakerId,
+      sport_id: sportId,
+      bankroll_id: bankrollId,
+      entry: payload.entry,
+      market: payload.market,
+      odd: payload.odd,
+      stake: payload.stake,
+      status: "pendente" as never,
+      source: "telegram",
+      telegram_file_unique_id: draft.file_unique_id,
+    })
+    .select("id, bet_date, entry, market, odd, stake, status, profit, tipster_id, bookmaker_id, sport_id, bankroll_id")
+    .single();
+
+  if (error || !bet) {
+    console.error("[SUPABASE] Erro ao salvar aposta do rascunho:", error);
+    if (draft.job_id) {
+      await admin.from("telegram_jobs").update({ status: "error", error: error?.message ?? "falha ao salvar" }).eq("id", draft.job_id);
+    }
+    await sendMessage(chatId, "⚠️ Não consegui salvar a aposta. Use o botão Tentar novamente na fila (/fila).");
+    return;
+  }
+
+  await admin
+    .from("telegram_prefs")
+    .update({ last_bookmaker_id: bookmakerId, last_tipster_id: tipsterId, last_bankroll_id: bankrollId })
+    .eq("user_id", userId);
+  await admin.from("telegram_drafts").update({ status: "saved", bet_id: bet.id }).eq("id", draft.id);
+  if (draft.job_id) {
+    await admin.from("telegram_jobs").update({ status: "done", bet_id: bet.id, error: null }).eq("id", draft.job_id);
+  }
+  await clearSession(admin, chatId);
+
+  const names = await lookupNames(admin, bet);
+  const text = "✅ <b>Aposta registrada!</b>\n\n" + betSummary(bet as never, names) + "\n\nMarque o resultado quando encerrar:";
+  if (options.messageId) await editMessageText(chatId, options.messageId, text, keyboard(bet.id, bet.status as string));
+  else await sendMessage(chatId, text, keyboard(bet.id, bet.status as string));
+
+  const queue = await pendingQueueCount(admin, userId);
+  if (queue > 0) await sendMessage(chatId, `🗂️ Ainda processando <b>${queue}</b> item(ns) da fila.`);
+
+  await riskFollowUp(admin, userId, chatId, prefs, { stake: Number(payload.stake), bookmakerId });
+}
+
+/** Cria o rascunho e envia o resumo para revisão. */
+async function requestDraftReview(
+  admin: SupabaseAdmin,
+  userId: string,
+  chatId: number,
+  payload: DraftPayload,
+  meta: { jobId: string | null; fileId: string | null; fileUniqueId: string | null; confidence: number; reasons: string[] },
+) {
+  const { data: draft } = await admin
+    .from("telegram_drafts")
+    .insert({
+      user_id: userId,
+      chat_id: chatId,
+      job_id: meta.jobId,
+      file_id: meta.fileId,
+      file_unique_id: meta.fileUniqueId,
+      payload: payload as never,
+      confidence: meta.confidence,
+      status: "review",
+    })
+    .select("id")
+    .single();
+  if (!draft) {
+    await sendMessage(chatId, "⚠️ Não consegui abrir a revisão desta leitura. Tente novamente.");
+    return;
+  }
+  if (meta.jobId) await admin.from("telegram_jobs").update({ status: "review" }).eq("id", meta.jobId);
+  const queue = await pendingQueueCount(admin, userId);
+  await sendMessage(
+    chatId,
+    draftText(payload, meta.confidence, {
+      title: meta.reasons.length ? "⚠️ Possível aposta duplicada" : "🔎 Revise antes de salvar",
+      warnings: meta.reasons,
+      queue,
+    }),
+    draftKeyboard(draft.id, { duplicate: meta.reasons.length > 0 }),
+  );
+}
+
+/** Aplica o valor recebido na edição guiada (rascunho ou aposta salva). */
+async function applyGuidedEdit(
+  admin: SupabaseAdmin,
+  userId: string,
+  chatId: number,
+  session: { mode: string; draft_id: string | null; bet_id: string | null; field: string | null },
+  raw: string,
+) {
+  const field = (session.field ?? "") as DraftField;
+  const known = DRAFT_FIELDS.some((item) => item.key === field);
+  if (!known) {
+    await clearSession(admin, chatId);
+    return;
+  }
+  const parsed = parseFieldValue(field, raw);
+  if (parsed.error) {
+    await sendMessage(chatId, `⚠️ ${parsed.error}`);
+    return;
+  }
+
+  if (session.mode === "edit_draft" && session.draft_id) {
+    const draft = await loadDraft(admin, userId, session.draft_id);
+    if (!draft) {
+      await clearSession(admin, chatId);
+      await sendMessage(chatId, "⚠️ Revisão não encontrada.");
+      return;
+    }
+    const payload = { ...draft.payload, [field]: parsed.value } as DraftPayload;
+    await admin.from("telegram_drafts").update({ payload: payload as never, confidence: draftConfidence(payload) }).eq("id", draft.id);
+    await clearSession(admin, chatId);
+    await sendMessage(
+      chatId,
+      draftText(payload, draftConfidence(payload), { title: "👀 Prévia final — confirme as alterações" }),
+      draftKeyboard(draft.id),
+    );
+    return;
+  }
+
+  if (session.mode === "edit_bet" && session.bet_id) {
+    const updates: Record<string, unknown> = {};
+    if (field === "entry") updates["entry"] = parsed.value ?? "Aposta";
+    if (field === "market") updates["market"] = parsed.value;
+    if (field === "odd") updates["odd"] = parsed.value;
+    if (field === "stake") updates["stake"] = parsed.value;
+    if (field === "date") updates["bet_date"] = parsed.value;
+    if (field === "bookmaker") updates["bookmaker_id"] = await resolveLookup(admin, "bookmakers", userId, String(parsed.value ?? "") || null);
+    if (field === "tipster") updates["tipster_id"] = await resolveLookup(admin, "tipsters", userId, String(parsed.value ?? "") || null);
+    if (field === "sport") updates["sport_id"] = await resolveLookup(admin, "sports", userId, String(parsed.value ?? "") || null);
+    if (field === "bankroll") updates["bankroll_id"] = await resolveLookup(admin, "bankrolls", userId, String(parsed.value ?? "") || null);
+
+    const { error } = await admin.from("bets").update(updates as never).eq("id", session.bet_id).eq("user_id", userId);
+    await clearSession(admin, chatId);
+    if (error) {
+      await sendMessage(chatId, "⚠️ Não consegui aplicar a alteração. Tente novamente.");
+      return;
+    }
+    const { data: bet } = await admin
+      .from("bets")
+      .select("id, bet_date, entry, market, odd, stake, status, profit, tipster_id, bookmaker_id, sport_id, bankroll_id")
+      .eq("id", session.bet_id)
+      .maybeSingle();
+    if (bet) {
+      const names = await lookupNames(admin, bet);
+      await sendMessage(
+        chatId,
+        "✅ <b>Aposta atualizada!</b>\n\n" + betSummary(bet as never, names),
+        keyboard(bet.id, bet.status as string),
+      );
+    }
+    return;
+  }
+
+  await clearSession(admin, chatId);
+}
+
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 async function handleMessage(admin: SupabaseAdmin, message: any) {
   const chatId = message.chat?.id as number;
