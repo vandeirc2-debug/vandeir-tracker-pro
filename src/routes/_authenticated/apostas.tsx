@@ -30,6 +30,7 @@ import { useAuth } from "@/lib/auth";
 import { BetDialog } from "@/components/BetDialog";
 import { spDate, periodRange, inRange, PERIOD_OPTIONS, type PeriodKey } from "@/lib/period";
 import { findPossibleDuplicate } from "@/lib/analytics";
+import { normalizeName } from "@/lib/normalize";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
@@ -307,7 +308,7 @@ function BetsPage() {
   const sorted = useMemo(() => {
     const rows = [...filtered];
     const byDate = (a: Bet, b: Bet) =>
-      a.bet_date.localeCompare(b.bet_date) || a.created_at.localeCompare(b.created_at);
+      a.bet_date.localeCompare(b.bet_date) || a.id.localeCompare(b.id);
     rows.sort((a, b) => {
       if (sortBy === "date_desc") return -byDate(a, b);
       if (sortBy === "date_asc") return byDate(a, b);
@@ -327,7 +328,7 @@ function BetsPage() {
     const map = new Map<string, { key: string; name: string; bets: Bet[] }>();
     for (const bet of sorted) {
       const { key, name } = houseOf(bet);
-      const group = map.get(key) ?? { key, name, bets: [] };
+      const group: { key: string; name: string; bets: Bet[] } = map.get(key) ?? { key, name, bets: [] };
       group.bets.push(bet);
       map.set(key, group);
     }
@@ -336,7 +337,7 @@ function BetsPage() {
     for (const group of list) {
       group.bets.sort(
         (a, b) =>
-          a.bet_date.localeCompare(b.bet_date) || a.created_at.localeCompare(b.created_at),
+          a.bet_date.localeCompare(b.bet_date) || a.id.localeCompare(b.id),
       );
     }
     return list.map((group) => ({
