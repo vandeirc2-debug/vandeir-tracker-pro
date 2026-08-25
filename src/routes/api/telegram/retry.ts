@@ -55,8 +55,9 @@ export const Route = createFileRoute("/api/telegram/retry")({
           const { handlePhoto } = await import("@/routes/api/public/telegram/webhook");
           await supabaseAdmin
             .from("telegram_jobs")
-            .update({ status: "retried" })
+            .update({ status: "retried", attempts: Number(job.attempts ?? 1) + 1 })
             .eq("id", job.id);
+
 
           await handlePhoto(
             supabaseAdmin,
