@@ -279,9 +279,129 @@ function BetsPage() {
   const pendingBets = useMemo(() => filtered.filter((b) => b.status === "pendente"), [filtered]);
   const pendingStake = pendingBets.reduce((sum, b) => sum + b.stake, 0);
 
-  const limit = pageSize === "all" ? filtered.length : Number(pageSize);
-  const totalPages = Math.ceil(filtered.length / limit) || 1;
-  const paginatedBets = filtered.slice((page - 1) * limit, page * limit);
+  // Casa canônica (Qualidade dos Dados): variações de maiúsculas, acentos e
+  // espaços compartilham a mesma chave normalizada e caem no mesmo grupo.
+  const houseOf = useMemo(() => {
+    const byKey = new Map<string, Map<string, number>>();
+    for (const bet of bets) {
+      const name = nameOf(bookmakers, bet.bookmaker_id);
+      const key = normalizeName(name) || "sem-casa";
+      const inner = byKey.get(key) ?? new Map<string, number>();
+      inner.set(name, (inner.get(name) ?? 0) + 1);
+      byKey.set(key, inner);
+    }
+    const canonical = new Map<string, string>();
+    for (const [key, inner] of byKey) {
+      const best = [...inner.entries()].sort(
+        (a, b) => b[1] - a[1] || a[0].localeCompare(b[0], "pt-BR"),
+      )[0];
+      canonical.set(key, best?.[0] ?? "Sem casa");
+    }
+    return (bet: Bet) => {
+      const key = normalizeName(nameOf(bookmakers, bet.bookmaker_id)) || "sem-casa";
+      return { key, name: canonical.get(key) ?? "Sem casa" };
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [bets, bookmakers]);
+
+  const sorted = useMemo(() => {
+    const rows = [...filtered];
+    const byDate = (a: Bet, b: Bet) =>
+      a.bet_date.localeCompare(b.bet_date) || a.created_at.localeCompare(b.created_at);
+    rows.sort((a, b) => {
+      if (sortBy === "date_desc") return -byDate(a, b);
+      if (sortBy === "date_asc") return byDate(a, b);
+      if (sortBy === "house_az")
+        return houseOf(a).name.localeCompare(houseOf(b).name, "pt-BR") || byDate(a, b);
+      if (sortBy === "house_za")
+        return houseOf(b).name.localeCompare(houseOf(a).name, "pt-BR") || byDate(a, b);
+      if (sortBy === "odd_desc") return Number(b.odd) - Number(a.odd) || byDate(a, b);
+      if (sortBy === "stake_desc") return Number(b.stake) - Number(a.stake) || byDate(a, b);
+      return 0;
+    });
+    return rows;
+  }, [filtered, sortBy, houseOf]);
+
+  // Agrupamento por casa: grupos A–Z, apostas por data mais próxima dentro do grupo.
+  const groups = useMemo(() => {
+    const map = new Map<string, { key: string; name: string; bets: Bet[] }>();
+    for (const bet of sorted) {
+      const { key, name } = houseOf(bet);
+      const group = map.get(key) ?? { key, name, bets: [] };
+      group.bets.push(bet);
+      map.set(key, group);
+    }
+    const list = [...map.values()];
+    list.sort((a, b) => a.name.localeCompare(b.name, "pt-BR"));
+    for (const group of list) {
+      group.bets.sort(
+        (a, b) =>
+          a.bet_date.localeCompare(b.bet_date) || a.created_at.localeCompare(b.created_at),
+      );
+    }
+    return list.map((group) => ({
+      ...group,
+      stake: group.bets.reduce((sum, bet) => sum + Number(bet.stake), 0),
+      pending: group.bets.filter((bet) => bet.status === "pendente").length,
+    }));
+  }, [sorted, houseOf]);
+
+  // Sugestão: Pendente + Hoje/Amanhã já vem agrupado (o usuário pode desligar).
+  const suggestsGrouping =
+    status === "pendente" && (dateFilter === "today" || dateFilter === "tomorrow");
+  useEffect(() => {
+    if (suggestsGrouping && !groupToggleTouched) setGroupByHouse(true);
+  }, [suggestsGrouping, groupToggleTouched]);
+
+  const limit = pageSize === "all" ? Number.MAX_SAFE_INTEGER : Number(pageSize);
+  const totalPages = groupByHouse
+    ? Math.ceil(groups.length / limit) || 1
+    : Math.ceil(sorted.length / limit) || 1;
+  const paginatedGroups = groupByHouse ? groups.slice((page - 1) * limit, page * limit) : [];
+  const paginatedBets = groupByHouse
+    ? paginatedGroups.flatMap((group) => group.bets)
+    : sorted.slice((page - 1) * limit, page * limit);
+
+  const toggleGroup = (key: string) =>
+    setCollapsedGroups((prev) =>
+      prev.includes(key) ? prev.filter((item) => item !== key) : [...prev, key],
+    );
+
+  async function handleGroupResult() {
+    if (!groupResult) return;
+    setGroupSaving(true);
+    try {
+      for (const id of groupResult.ids) {
+        const bet = bets.find((item) => item.id === id);
+        if (!bet) continue;
+        await saveBet.mutateAsync({
+          id: bet.id,
+          bet_date: bet.bet_date,
+          tipster_id: bet.tipster_id,
+          bookmaker_id: bet.bookmaker_id,
+          sport_id: bet.sport_id,
+          bankroll_id: bet.bankroll_id,
+          competition: bet.competition,
+          entry: bet.entry,
+          market: bet.market,
+          odd: bet.odd,
+          stake: bet.stake,
+          status: groupResultStatus,
+          profit: profitForStatus(Number(bet.stake) || 0, Number(bet.odd) || 1, groupResultStatus),
+          notes: bet.notes,
+        });
+      }
+      toast.success(
+        `${groupResult.ids.length} apostas de ${groupResult.name} marcadas como ${STATUS_LABEL[groupResultStatus]}.`,
+      );
+      setGroupResult(null);
+    } catch (error) {
+      toast.error((error as Error).message);
+    } finally {
+      setGroupSaving(false);
+    }
+  }
+
 
   const toggleSelectAll = () => {
     if (selectedIds.length === paginatedBets.length) {
