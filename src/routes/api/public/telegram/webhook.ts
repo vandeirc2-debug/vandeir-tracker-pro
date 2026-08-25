@@ -784,7 +784,135 @@ export async function handlePhoto(
 async function handleCallback(admin: SupabaseAdmin, callback: any) {
   const chatId = callback.message?.chat?.id as number | undefined;
   const messageId = callback.message?.message_id as number | undefined;
-  const [kind, status, betId] = String(callback.data ?? "").split("|");
+  const rawData = String(callback.data ?? "");
+  const [kind, status, betId] = rawData.split("|");
+  const parts = rawData.split("|");
+
+  // --- REVISÃO DO RASCUNHO (confirmar / editar / cancelar) ---
+  if (kind === "d" && chatId) {
+    const userId = await findUserByChat(admin, chatId);
+    if (!userId) {
+      await answerCallback(callback.id, "Conta não vinculada.");
+      return;
+    }
+    const draftId = parts[2] ?? "";
+    const draft = await loadDraft(admin, userId, draftId);
+    if (!draft) {
+      await answerCallback(callback.id, "Revisão não encontrada.");
+      return;
+    }
+    if (status === "cancel") {
+      await admin.from("telegram_drafts").update({ status: "cancelled" }).eq("id", draft.id);
+      if (draft.job_id) {
+        await admin.from("telegram_jobs").update({ status: "cancelled", error: "cancelada na revisão" }).eq("id", draft.job_id);
+      }
+      await clearSession(admin, chatId);
+      await answerCallback(callback.id, "Cancelada.");
+      if (messageId) await editMessageText(chatId, messageId, "🚫 <b>Leitura cancelada.</b> Nada foi salvo.");
+      return;
+    }
+    if (status === "edit") {
+      await answerCallback(callback.id, "Escolha o campo.");
+      if (messageId) {
+        await editMessageText(
+          chatId,
+          messageId,
+          `${draftText(draft.payload, draft.confidence ?? 1, { title: "✏️ Qual campo você quer corrigir?" })}`,
+          fieldsKeyboard("d", draft.id),
+        );
+      }
+      return;
+    }
+    if (status === "show") {
+      await clearSession(admin, chatId);
+      await answerCallback(callback.id, "Revisão");
+      if (messageId) {
+        await editMessageText(chatId, messageId, draftText(draft.payload, draft.confidence ?? 1), draftKeyboard(draft.id));
+      }
+      return;
+    }
+    if (status === "ok" || status === "force") {
+      await answerCallback(callback.id, "Salvando…");
+      await saveDraftBet(admin, draft, { force: status === "force", messageId });
+      return;
+    }
+    await answerCallback(callback.id, "Ação inválida.");
+    return;
+  }
+
+  // --- EDIÇÃO GUIADA: escolha do campo ---
+  if (kind === "f" && chatId) {
+    const userId = await findUserByChat(admin, chatId);
+    if (!userId) {
+      await answerCallback(callback.id, "Conta não vinculada.");
+      return;
+    }
+    const target = parts[1] === "b" ? "b" : parts[1] === "exit" ? "exit" : "d";
+    const targetId = parts[2] ?? "";
+    const field = (parts[3] ?? "") as DraftField;
+    if (parts[1] === "exit") {
+      await clearSession(admin, chatId);
+      await answerCallback(callback.id, "Edição encerrada.");
+      return;
+    }
+    const label = DRAFT_FIELDS.find((item) => item.key === field)?.label ?? field;
+    await setSession(admin, chatId, userId, target === "b" ? "edit_bet" : "edit_draft", targetId, field);
+    await answerCallback(callback.id, "Envie o novo valor.");
+    await sendMessage(
+      chatId,
+      `✏️ Envie agora o novo valor para <b>${label}</b>.\n\nDicas: odd como <code>1,85</code>, stake como <code>50</code>, data como <code>25/08/2026</code>. Envie <code>-</code> para limpar o campo.`,
+    );
+    return;
+  }
+
+  // --- SILENCIAR ALERTAS ---
+  if (kind === "mute" && chatId) {
+    const userId = await findUserByChat(admin, chatId);
+    if (!userId) {
+      await answerCallback(callback.id, "Conta não vinculada.");
+      return;
+    }
+    const hours = Number(parts[1] ?? 0);
+    const until = hours > 0 ? new Date(Date.now() + hours * 3600 * 1000).toISOString() : null;
+    await admin.from("telegram_prefs").update({ alerts_muted_until: until }).eq("user_id", userId);
+    await answerCallback(callback.id, hours > 0 ? `Silenciado por ${hours}h` : "Alertas reativados");
+    await sendMessage(
+      chatId,
+      hours > 0 ? `🔇 Alertas silenciados por <b>${hours}h</b>.` : "🔔 Alertas reativados.",
+    );
+    return;
+  }
+
+  // --- LEMBRETES ---
+  if (kind === "rem" && chatId) {
+    const userId = await findUserByChat(admin, chatId);
+    if (!userId) {
+      await answerCallback(callback.id, "Conta não vinculada.");
+      return;
+    }
+    const patch: Record<string, number> = {};
+    if (parts[1] === "hours") patch["pending_alert_hours"] = Number(parts[2] ?? 12);
+    if (parts[1] === "summary") patch["daily_summary_hour"] = Number(parts[2] ?? 21);
+    if (parts[1] === "open") patch["max_open_bets"] = Number(parts[2] ?? 15);
+    if (Object.keys(patch).length) await admin.from("telegram_prefs").update(patch).eq("user_id", userId);
+    const prefs = await getFullPrefs(admin, userId);
+    await answerCallback(callback.id, "Atualizado.");
+    if (messageId) await editMessageText(chatId, messageId, remindersText(prefs), remindersKeyboard(prefs));
+    return;
+  }
+
+  // --- CANCELAR ITENS AINDA NÃO PROCESSADOS DA FILA ---
+  if (kind === "q" && chatId) {
+    const userId = await findUserByChat(admin, chatId);
+    if (!userId) {
+      await answerCallback(callback.id, "Conta não vinculada.");
+      return;
+    }
+    const cancelled = await cancelQueue(admin, userId);
+    await answerCallback(callback.id, `${cancelled} item(ns) cancelado(s).`);
+    await sendMessage(chatId, `🚫 <b>${cancelled}</b> item(ns) da fila cancelado(s).`);
+    return;
+  }
 
   if (kind === "cfg" && chatId) {
     const userId = await findUserByChat(admin, chatId);
