@@ -354,9 +354,18 @@ function BetsPage() {
   // Sugestão: Pendente + Hoje/Amanhã já vem agrupado (o usuário pode desligar).
   const suggestsGrouping =
     status === "pendente" && (dateFilter === "today" || dateFilter === "tomorrow");
+  // Ao mudar os filtros, a preferência manual do usuário é reavaliada.
+  const filterSignature = `${status}|${dateFilter}`;
+  const lastSignature = useRef(filterSignature);
   useEffect(() => {
+    if (lastSignature.current !== filterSignature) {
+      lastSignature.current = filterSignature;
+      setGroupToggleTouched(false);
+      if (suggestsGrouping) setGroupByHouse(true);
+      return;
+    }
     if (suggestsGrouping && !groupToggleTouched) setGroupByHouse(true);
-  }, [suggestsGrouping, groupToggleTouched]);
+  }, [filterSignature, suggestsGrouping, groupToggleTouched]);
 
   const limit = pageSize === "all" ? Number.MAX_SAFE_INTEGER : Number(pageSize);
   const totalPages = groupByHouse
