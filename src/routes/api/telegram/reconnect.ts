@@ -37,8 +37,9 @@ export const Route = createFileRoute("/api/telegram/reconnect")({
             return Response.json({ error: "Sua sessão expirou. Entre novamente." }, { status: 401 });
           }
 
-          await setWebhook(WEBHOOK_URL);
-          return Response.json({ webhookUrl: WEBHOOK_URL });
+          const url = webhookUrl(request);
+          await setWebhook(url);
+          return Response.json({ webhookUrl: url });
         } catch (setupError) {
           console.error("Telegram webhook reconnect failed", setupError);
           const message = setupError instanceof Error ? setupError.message : "";
