@@ -68,7 +68,7 @@ import { useBets, useDeleteBet, useLookup, useProfile, useSaveBet } from "@/lib/
 export const Route = createFileRoute("/_authenticated/apostas")({
   head: () => ({
     meta: [
-      { title: "Apostas — Vandeir Tracker Pro" },
+      { title: "Histórico de Apostas — Vandeir Tracker Pro" },
       {
         name: "description",
         content:
@@ -201,8 +201,10 @@ function BetsPage() {
   const [groupByHouse, setGroupByHouse] = useState(false);
   const [groupToggleTouched, setGroupToggleTouched] = useState(false);
   const [collapsedGroups, setCollapsedGroups] = useState<string[]>([]);
-  const [groupResult, setGroupResult] = useState<{ name: string; ids: string[] } | null>(null);
+  const [groupResult, setGroupResult] = useState<{ name: string; bets: Bet[] } | null>(null);
   const [groupResultStatus, setGroupResultStatus] = useState<BetStatus>("green");
+  const [groupStatuses, setGroupStatuses] = useState<Record<string, BetStatus>>({});
+  const [applyAllConfirm, setApplyAllConfirm] = useState(false);
   const [groupSaving, setGroupSaving] = useState(false);
 
 
@@ -352,9 +354,18 @@ function BetsPage() {
   // Sugestão: Pendente + Hoje/Amanhã já vem agrupado (o usuário pode desligar).
   const suggestsGrouping =
     status === "pendente" && (dateFilter === "today" || dateFilter === "tomorrow");
+  // Ao mudar os filtros, a preferência manual do usuário é reavaliada.
+  const filterSignature = `${status}|${dateFilter}`;
+  const lastSignature = useRef(filterSignature);
   useEffect(() => {
+    if (lastSignature.current !== filterSignature) {
+      lastSignature.current = filterSignature;
+      setGroupToggleTouched(false);
+      if (suggestsGrouping) setGroupByHouse(true);
+      return;
+    }
     if (suggestsGrouping && !groupToggleTouched) setGroupByHouse(true);
-  }, [suggestsGrouping, groupToggleTouched]);
+  }, [filterSignature, suggestsGrouping, groupToggleTouched]);
 
   const limit = pageSize === "all" ? Number.MAX_SAFE_INTEGER : Number(pageSize);
   const totalPages = groupByHouse
@@ -370,13 +381,31 @@ function BetsPage() {
       prev.includes(key) ? prev.filter((item) => item !== key) : [...prev, key],
     );
 
+  function openGroupResult(name: string, groupBets: Bet[]) {
+    const pendingBets = groupBets.filter((bet) => bet.status === "pendente");
+    if (pendingBets.length === 0) return;
+    setGroupResultStatus("green");
+    setApplyAllConfirm(false);
+    setGroupStatuses(
+      Object.fromEntries(pendingBets.map((bet) => [bet.id, "pendente" as BetStatus])),
+    );
+    setGroupResult({ name, bets: pendingBets });
+  }
+
   async function handleGroupResult() {
     if (!groupResult) return;
+    // Segurança: só apostas pendentes do grupo podem ser alteradas.
+    const targets = groupResult.bets
+      .filter((bet) => bet.status === "pendente")
+      .map((bet) => ({ bet, status: groupStatuses[bet.id] ?? "pendente" }))
+      .filter((item) => item.status !== "pendente");
+    if (targets.length === 0) {
+      toast.error("Defina um resultado para pelo menos uma aposta pendente.");
+      return;
+    }
     setGroupSaving(true);
     try {
-      for (const id of groupResult.ids) {
-        const bet = bets.find((item) => item.id === id);
-        if (!bet) continue;
+      for (const { bet, status: newStatus } of targets) {
         await saveBet.mutateAsync({
           id: bet.id,
           bet_date: bet.bet_date,
@@ -389,13 +418,13 @@ function BetsPage() {
           market: bet.market,
           odd: bet.odd,
           stake: bet.stake,
-          status: groupResultStatus,
-          profit: profitForStatus(Number(bet.stake) || 0, Number(bet.odd) || 1, groupResultStatus),
+          status: newStatus,
+          profit: profitForStatus(Number(bet.stake) || 0, Number(bet.odd) || 1, newStatus),
           notes: bet.notes,
         });
       }
       toast.success(
-        `${groupResult.ids.length} apostas de ${groupResult.name} marcadas como ${STATUS_LABEL[groupResultStatus]}.`,
+        `${targets.length} aposta${targets.length === 1 ? "" : "s"} de ${groupResult.name} atualizada${targets.length === 1 ? "" : "s"}.`,
       );
       setGroupResult(null);
     } catch (error) {
@@ -805,7 +834,7 @@ function BetsPage() {
       <div>
         <p className="kt-eyebrow">Histórico completo</p>
         <div className="flex flex-wrap items-center gap-4 mb-1">
-          <h1 className="text-3xl font-bold tracking-tight text-slate-900">Atualizar Apostas</h1>
+          <h1 className="text-3xl font-bold tracking-tight text-slate-900">Histórico de Apostas</h1>
         </div>
         <p className="mt-1 text-sm text-slate-500">Gerencie suas apostas e acompanhe resultados</p>
       </div>
@@ -1235,20 +1264,17 @@ function BetsPage() {
                           {group.pending === 1 ? "" : "s"}
                         </span>
                       </button>
-                      <Button
-                        variant="outline"
-                        size="sm"
-                        className="border-slate-200 text-slate-700 hover:bg-white"
-                        onClick={() => {
-                          setGroupResultStatus("green");
-                          setGroupResult({
-                            name: group.name,
-                            ids: group.bets.map((bet) => bet.id),
-                          });
-                        }}
-                      >
-                        <CheckCircle2 className="mr-2 h-4 w-4" /> Marcar todas como resultado
-                      </Button>
+                      {group.pending > 0 && (
+                        <Button
+                          variant="outline"
+                          size="sm"
+                          className="border-slate-200 text-slate-700 hover:bg-white"
+                          onClick={() => openGroupResult(group.name, group.bets)}
+                        >
+                          <CheckCircle2 className="mr-2 h-4 w-4" /> Atualizar resultados de{" "}
+                          {group.pending} pendente{group.pending === 1 ? "" : "s"}
+                        </Button>
+                      )}
                     </div>
                     {!collapsed && (
                       <>
@@ -1571,33 +1597,103 @@ function BetsPage() {
         <DialogContent className="sm:max-w-md bg-white border border-slate-200 text-slate-900 shadow-2xl rounded-2xl p-6">
           <DialogHeader className="mb-2">
             <DialogTitle className="text-xl font-bold text-slate-900">
-              Marcar todas como resultado
+              Atualizar resultados de {groupResult?.bets.length} pendente
+              {groupResult?.bets.length === 1 ? "" : "s"}
             </DialogTitle>
             <p className="mt-1 text-xs text-slate-500">
-              {groupResult?.ids.length} aposta{groupResult?.ids.length === 1 ? "" : "s"} de{" "}
-              {groupResult?.name} serão atualizadas. Esta ação altera os resultados e o lucro.
+              Apenas as apostas pendentes de {groupResult?.name} são exibidas. Apostas já
+              resolvidas (Green, Red, Anulada ou Cashout) não são alteradas.
             </p>
           </DialogHeader>
           <div className="space-y-4">
-            <div>
+            <div className="max-h-72 space-y-2 overflow-y-auto pr-1">
+              {groupResult?.bets.map((bet) => (
+                <div
+                  key={bet.id}
+                  className="rounded-lg border border-slate-200 p-2.5"
+                >
+                  <p className="truncate text-sm font-medium text-slate-900">{bet.entry}</p>
+                  <p className="mb-2 text-[11px] text-slate-500">
+                    {bet.bet_date} · odd {bet.odd} · {formatCurrency(Number(bet.stake), currency)}
+                  </p>
+                  <Select
+                    value={groupStatuses[bet.id] ?? "pendente"}
+                    onValueChange={(v) =>
+                      setGroupStatuses((prev) => ({ ...prev, [bet.id]: v as BetStatus }))
+                    }
+                  >
+                    <SelectTrigger className="h-9 bg-white border-slate-300 text-slate-900 text-sm">
+                      <SelectValue />
+                    </SelectTrigger>
+                    <SelectContent className="bg-white border-slate-200 text-slate-900">
+                      <SelectItem value="pendente">⏳ Manter pendente</SelectItem>
+                      {sortedStatuses
+                        .filter((s) => s !== "pendente")
+                        .map((s) => (
+                          <SelectItem key={s} value={s}>
+                            {STATUS_MARK[s]} {STATUS_LABEL[s]}
+                          </SelectItem>
+                        ))}
+                    </SelectContent>
+                  </Select>
+                </div>
+              ))}
+            </div>
+            <div className="rounded-lg border border-slate-200 bg-slate-50 p-3">
               <label className="mb-1.5 block text-xs font-semibold uppercase tracking-wider text-slate-600">
-                Resultado
+                Aplicar o mesmo resultado a todas
               </label>
-              <Select
-                value={groupResultStatus}
-                onValueChange={(v) => setGroupResultStatus(v as BetStatus)}
-              >
-                <SelectTrigger className="bg-white border-slate-300 text-slate-900">
-                  <SelectValue />
-                </SelectTrigger>
-                <SelectContent className="bg-white border-slate-200 text-slate-900">
-                  {sortedStatuses.map((s) => (
-                    <SelectItem key={s} value={s}>
-                      {STATUS_MARK[s]} {STATUS_LABEL[s]}
-                    </SelectItem>
-                  ))}
-                </SelectContent>
-              </Select>
+              <div className="flex items-center gap-2">
+                <Select
+                  value={groupResultStatus}
+                  onValueChange={(v) => {
+                    setGroupResultStatus(v as BetStatus);
+                    setApplyAllConfirm(false);
+                  }}
+                >
+                  <SelectTrigger className="h-9 bg-white border-slate-300 text-slate-900 text-sm">
+                    <SelectValue />
+                  </SelectTrigger>
+                  <SelectContent className="bg-white border-slate-200 text-slate-900">
+                    {sortedStatuses
+                      .filter((s) => s !== "pendente")
+                      .map((s) => (
+                        <SelectItem key={s} value={s}>
+                          {STATUS_MARK[s]} {STATUS_LABEL[s]}
+                        </SelectItem>
+                      ))}
+                  </SelectContent>
+                </Select>
+                <Button
+                  variant={applyAllConfirm ? "default" : "outline"}
+                  size="sm"
+                  className={
+                    applyAllConfirm
+                      ? "bg-amber-600 hover:bg-amber-700 text-white whitespace-nowrap"
+                      : "border-slate-300 text-slate-700 whitespace-nowrap"
+                  }
+                  onClick={() => {
+                    if (!applyAllConfirm) {
+                      setApplyAllConfirm(true);
+                      return;
+                    }
+                    setGroupStatuses((prev) =>
+                      Object.fromEntries(
+                        Object.keys(prev).map((id) => [id, groupResultStatus]),
+                      ),
+                    );
+                    setApplyAllConfirm(false);
+                  }}
+                >
+                  {applyAllConfirm ? "Confirmar para todas" : "Aplicar a todas"}
+                </Button>
+              </div>
+              {applyAllConfirm && (
+                <p className="mt-1.5 text-[11px] text-amber-700">
+                  Clique novamente para confirmar {STATUS_LABEL[groupResultStatus]} em todas as{" "}
+                  {groupResult?.bets.length} pendentes.
+                </p>
+              )}
             </div>
             <div className="flex items-center justify-end gap-2 border-t border-slate-100 pt-4">
               <Button
