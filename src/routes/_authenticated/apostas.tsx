@@ -1312,6 +1312,9 @@ function BetsPage() {
               <span>
                 Página {page} de {totalPages} · {filtered.length} aposta
                 {filtered.length === 1 ? "" : "s"}
+                {groupByHouse
+                  ? ` · ${groups.length} casa${groups.length === 1 ? "" : "s"} (grupos inteiros por página)`
+                  : ""}
               </span>
               <div className="flex items-center gap-1">
                 <Button
@@ -1558,6 +1561,59 @@ function BetsPage() {
                 onClick={handleQuickSaveStatus}
               >
                 Atualizar
+              </Button>
+            </div>
+          </div>
+        </DialogContent>
+      </Dialog>
+
+      <Dialog open={!!groupResult} onOpenChange={(isOpen) => !isOpen && setGroupResult(null)}>
+        <DialogContent className="sm:max-w-md bg-white border border-slate-200 text-slate-900 shadow-2xl rounded-2xl p-6">
+          <DialogHeader className="mb-2">
+            <DialogTitle className="text-xl font-bold text-slate-900">
+              Marcar todas como resultado
+            </DialogTitle>
+            <p className="mt-1 text-xs text-slate-500">
+              {groupResult?.ids.length} aposta{groupResult?.ids.length === 1 ? "" : "s"} de{" "}
+              {groupResult?.name} serão atualizadas. Esta ação altera os resultados e o lucro.
+            </p>
+          </DialogHeader>
+          <div className="space-y-4">
+            <div>
+              <label className="mb-1.5 block text-xs font-semibold uppercase tracking-wider text-slate-600">
+                Resultado
+              </label>
+              <Select
+                value={groupResultStatus}
+                onValueChange={(v) => setGroupResultStatus(v as BetStatus)}
+              >
+                <SelectTrigger className="bg-white border-slate-300 text-slate-900">
+                  <SelectValue />
+                </SelectTrigger>
+                <SelectContent className="bg-white border-slate-200 text-slate-900">
+                  {sortedStatuses.map((s) => (
+                    <SelectItem key={s} value={s}>
+                      {STATUS_MARK[s]} {STATUS_LABEL[s]}
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+            </div>
+            <div className="flex items-center justify-end gap-2 border-t border-slate-100 pt-4">
+              <Button
+                variant="outline"
+                className="border-slate-200 text-slate-700 hover:bg-slate-50"
+                onClick={() => setGroupResult(null)}
+              >
+                Cancelar
+              </Button>
+              <Button
+                className="bg-emerald-600 hover:bg-emerald-700 text-white font-medium"
+                onClick={handleGroupResult}
+                disabled={groupSaving}
+              >
+                {groupSaving && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
+                Confirmar alteração
               </Button>
             </div>
           </div>
