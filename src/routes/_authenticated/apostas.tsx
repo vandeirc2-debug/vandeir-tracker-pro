@@ -78,6 +78,27 @@ export const Route = createFileRoute("/_authenticated/apostas")({
 
 const ALL = "todos";
 
+type SortKey = "date_desc" | "date_asc" | "house_az" | "house_za" | "odd_desc" | "stake_desc";
+
+const SORT_OPTIONS: { value: SortKey; label: string }[] = [
+  { value: "date_desc", label: "Data mais recente" },
+  { value: "date_asc", label: "Data mais antiga" },
+  { value: "house_az", label: "Casa de aposta A–Z" },
+  { value: "house_za", label: "Casa de aposta Z–A" },
+  { value: "odd_desc", label: "Maior odd" },
+  { value: "stake_desc", label: "Maior stake" },
+];
+
+/** Lucro previsto ao marcar um resultado (mesma regra do trigger do banco). */
+function profitForStatus(stake: number, odd: number, status: BetStatus) {
+  if (status === "green") return stake * (odd - 1);
+  if (status === "meio_green") return (stake * (odd - 1)) / 2;
+  if (status === "red") return -stake;
+  if (status === "meio_red") return -stake / 2;
+  return 0;
+}
+
+
 function statusTone(status: Bet["status"]) {
   if (status === "green" || status === "meio_green")
     return "bg-emerald-100 text-emerald-700 border-emerald-200";
