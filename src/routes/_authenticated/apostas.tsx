@@ -898,6 +898,10 @@ function BetsPage() {
             value={period}
             onValueChange={(v) => {
               setPeriod(v as PeriodKey);
+              if (v !== "all") {
+                setStartDate("");
+                setEndDate("");
+              }
               setPage(1);
             }}
           >
@@ -988,27 +992,28 @@ function BetsPage() {
               ))}
             </SelectContent>
           </Select>
-          <div className="col-span-1 sm:col-span-2 lg:col-span-2 flex flex-wrap items-center gap-2">
-            <CalendarIcon className="h-4 w-4 text-slate-400" />
-            <span className="text-xs font-medium text-slate-500">Período:</span>
+          <div className="col-span-1 sm:col-span-2 lg:col-span-2 flex items-center gap-1.5 flex-nowrap min-w-0">
+            <CalendarIcon className="h-4 w-4 shrink-0 text-slate-400" title="Período" />
             <Input
               type="date"
               value={startDate}
               onChange={(e) => {
                 setStartDate(e.target.value);
+                setPeriod("all");
                 setPage(1);
               }}
-              className="h-9 w-28 bg-white border-slate-300 text-slate-900 text-xs focus-visible:ring-slate-400"
+              className="h-8 w-24 shrink-0 bg-white border-slate-300 text-slate-900 text-xs px-1 focus-visible:ring-slate-400"
             />
-            <span className="text-xs text-slate-400">até</span>
+            <span className="text-xs text-slate-400 shrink-0">→</span>
             <Input
               type="date"
               value={endDate}
               onChange={(e) => {
                 setEndDate(e.target.value);
+                setPeriod("all");
                 setPage(1);
               }}
-              className="h-9 w-28 bg-white border-slate-300 text-slate-900 text-xs focus-visible:ring-slate-400"
+              className="h-8 w-24 shrink-0 bg-white border-slate-300 text-slate-900 text-xs px-1 focus-visible:ring-slate-400"
             />
             {(startDate || endDate) && (
               <Button
@@ -1019,10 +1024,10 @@ function BetsPage() {
                   setEndDate("");
                   setPage(1);
                 }}
-                className="h-8 px-2 text-slate-400 hover:text-red-500 hover:bg-red-50"
+                className="h-7 w-7 p-0 shrink-0 text-slate-400 hover:text-red-500 hover:bg-red-50"
                 title="Limpar datas"
               >
-                <X className="h-4 w-4" />
+                <X className="h-3.5 w-3.5" />
               </Button>
             )}
           </div>
