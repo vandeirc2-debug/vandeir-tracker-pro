@@ -25,6 +25,7 @@ import { Route as AuthenticatedTutoriaisRouteImport } from './routes/_authentica
 import { Route as ApiBetsScanRouteImport } from './routes/api/bets/scan'
 import { Route as ApiTelegramReconnectRouteImport } from './routes/api/telegram/reconnect'
 import { Route as ApiTelegramRetryRouteImport } from './routes/api/telegram/retry'
+import { Route as ApiPublicTelegramRemindersRouteImport } from './routes/api/public/telegram/reminders'
 import { Route as ApiPublicTelegramWebhookRouteImport } from './routes/api/public/telegram/webhook'
 
 const IndexRoute = IndexRouteImport.update({
@@ -107,6 +108,12 @@ const ApiTelegramRetryRoute = ApiTelegramRetryRouteImport.update({
   path: '/api/telegram/retry',
   getParentRoute: () => rootRouteImport,
 } as any)
+const ApiPublicTelegramRemindersRoute =
+  ApiPublicTelegramRemindersRouteImport.update({
+    id: '/api/public/telegram/reminders',
+    path: '/api/public/telegram/reminders',
+    getParentRoute: () => rootRouteImport,
+  } as any)
 const ApiPublicTelegramWebhookRoute =
   ApiPublicTelegramWebhookRouteImport.update({
     id: '/api/public/telegram/webhook',
@@ -130,6 +137,7 @@ export interface FileRoutesByFullPath {
   '/api/bets/scan': typeof ApiBetsScanRoute
   '/api/telegram/reconnect': typeof ApiTelegramReconnectRoute
   '/api/telegram/retry': typeof ApiTelegramRetryRoute
+  '/api/public/telegram/reminders': typeof ApiPublicTelegramRemindersRoute
   '/api/public/telegram/webhook': typeof ApiPublicTelegramWebhookRoute
 }
 export interface FileRoutesByTo {
@@ -148,6 +156,7 @@ export interface FileRoutesByTo {
   '/api/bets/scan': typeof ApiBetsScanRoute
   '/api/telegram/reconnect': typeof ApiTelegramReconnectRoute
   '/api/telegram/retry': typeof ApiTelegramRetryRoute
+  '/api/public/telegram/reminders': typeof ApiPublicTelegramRemindersRoute
   '/api/public/telegram/webhook': typeof ApiPublicTelegramWebhookRoute
 }
 export interface FileRoutesById {
@@ -168,6 +177,7 @@ export interface FileRoutesById {
   '/api/bets/scan': typeof ApiBetsScanRoute
   '/api/telegram/reconnect': typeof ApiTelegramReconnectRoute
   '/api/telegram/retry': typeof ApiTelegramRetryRoute
+  '/api/public/telegram/reminders': typeof ApiPublicTelegramRemindersRoute
   '/api/public/telegram/webhook': typeof ApiPublicTelegramWebhookRoute
 }
 export interface FileRouteTypes {
@@ -188,6 +198,7 @@ export interface FileRouteTypes {
     | '/api/bets/scan'
     | '/api/telegram/reconnect'
     | '/api/telegram/retry'
+    | '/api/public/telegram/reminders'
     | '/api/public/telegram/webhook'
   fileRoutesByTo: FileRoutesByTo
   to:
@@ -206,6 +217,7 @@ export interface FileRouteTypes {
     | '/api/bets/scan'
     | '/api/telegram/reconnect'
     | '/api/telegram/retry'
+    | '/api/public/telegram/reminders'
     | '/api/public/telegram/webhook'
   id:
     | '__root__'
@@ -225,6 +237,7 @@ export interface FileRouteTypes {
     | '/api/bets/scan'
     | '/api/telegram/reconnect'
     | '/api/telegram/retry'
+    | '/api/public/telegram/reminders'
     | '/api/public/telegram/webhook'
   fileRoutesById: FileRoutesById
 }
@@ -235,6 +248,7 @@ export interface RootRouteChildren {
   ApiBetsScanRoute: typeof ApiBetsScanRoute
   ApiTelegramReconnectRoute: typeof ApiTelegramReconnectRoute
   ApiTelegramRetryRoute: typeof ApiTelegramRetryRoute
+  ApiPublicTelegramRemindersRoute: typeof ApiPublicTelegramRemindersRoute
   ApiPublicTelegramWebhookRoute: typeof ApiPublicTelegramWebhookRoute
 }
 
@@ -352,6 +366,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ApiTelegramRetryRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/api/public/telegram/reminders': {
+      id: '/api/public/telegram/reminders'
+      path: '/api/public/telegram/reminders'
+      fullPath: '/api/public/telegram/reminders'
+      preLoaderRoute: typeof ApiPublicTelegramRemindersRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/api/public/telegram/webhook': {
       id: '/api/public/telegram/webhook'
       path: '/api/public/telegram/webhook'
@@ -398,6 +419,7 @@ const rootRouteChildren: RootRouteChildren = {
   ApiBetsScanRoute: ApiBetsScanRoute,
   ApiTelegramReconnectRoute: ApiTelegramReconnectRoute,
   ApiTelegramRetryRoute: ApiTelegramRetryRoute,
+  ApiPublicTelegramRemindersRoute: ApiPublicTelegramRemindersRoute,
   ApiPublicTelegramWebhookRoute: ApiPublicTelegramWebhookRoute,
 }
 export const routeTree = rootRouteImport

@@ -52,6 +52,7 @@ export type Database = {
           sport_id: string | null
           stake: number
           status: Database["public"]["Enums"]["bet_status"]
+          telegram_file_unique_id: string | null
           tipster_id: string | null
           updated_at: string
           user_id: string
@@ -72,6 +73,7 @@ export type Database = {
           sport_id?: string | null
           stake?: number
           status?: Database["public"]["Enums"]["bet_status"]
+          telegram_file_unique_id?: string | null
           tipster_id?: string | null
           updated_at?: string
           user_id: string
@@ -92,6 +94,7 @@ export type Database = {
           sport_id?: string | null
           stake?: number
           status?: Database["public"]["Enums"]["bet_status"]
+          telegram_file_unique_id?: string | null
           tipster_id?: string | null
           updated_at?: string
           user_id?: string
@@ -279,40 +282,112 @@ export type Database = {
         }
         Relationships: []
       }
-      telegram_jobs: {
+      telegram_drafts: {
         Row: {
           bet_id: string | null
-          caption: string | null
           chat_id: number
+          confidence: number | null
           created_at: string
-          error: string | null
           file_id: string | null
+          file_unique_id: string | null
           id: string
+          job_id: string | null
+          message_id: number | null
+          payload: Json
           status: string
           updated_at: string
           user_id: string
         }
         Insert: {
           bet_id?: string | null
-          caption?: string | null
           chat_id: number
+          confidence?: number | null
           created_at?: string
-          error?: string | null
           file_id?: string | null
+          file_unique_id?: string | null
           id?: string
+          job_id?: string | null
+          message_id?: number | null
+          payload?: Json
           status?: string
           updated_at?: string
           user_id: string
         }
         Update: {
           bet_id?: string | null
+          chat_id?: number
+          confidence?: number | null
+          created_at?: string
+          file_id?: string | null
+          file_unique_id?: string | null
+          id?: string
+          job_id?: string | null
+          message_id?: number | null
+          payload?: Json
+          status?: string
+          updated_at?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "telegram_drafts_bet_id_fkey"
+            columns: ["bet_id"]
+            isOneToOne: false
+            referencedRelation: "bets"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "telegram_drafts_job_id_fkey"
+            columns: ["job_id"]
+            isOneToOne: false
+            referencedRelation: "telegram_jobs"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      telegram_jobs: {
+        Row: {
+          attempts: number
+          bet_id: string | null
+          caption: string | null
+          chat_id: number
+          created_at: string
+          error: string | null
+          file_id: string | null
+          file_unique_id: string | null
+          id: string
+          status: string
+          update_id: number | null
+          updated_at: string
+          user_id: string
+        }
+        Insert: {
+          attempts?: number
+          bet_id?: string | null
+          caption?: string | null
+          chat_id: number
+          created_at?: string
+          error?: string | null
+          file_id?: string | null
+          file_unique_id?: string | null
+          id?: string
+          status?: string
+          update_id?: number | null
+          updated_at?: string
+          user_id: string
+        }
+        Update: {
+          attempts?: number
+          bet_id?: string | null
           caption?: string | null
           chat_id?: number
           created_at?: string
           error?: string | null
           file_id?: string | null
+          file_unique_id?: string | null
           id?: string
           status?: string
+          update_id?: number | null
           updated_at?: string
           user_id?: string
         }
@@ -331,6 +406,7 @@ export type Database = {
           chat_id: number | null
           code: string
           created_at: string
+          expires_at: string | null
           id: string
           linked_at: string | null
           user_id: string
@@ -339,6 +415,7 @@ export type Database = {
           chat_id?: number | null
           code: string
           created_at?: string
+          expires_at?: string | null
           id?: string
           linked_at?: string | null
           user_id: string
@@ -347,6 +424,7 @@ export type Database = {
           chat_id?: number | null
           code?: string
           created_at?: string
+          expires_at?: string | null
           id?: string
           linked_at?: string | null
           user_id?: string
@@ -355,29 +433,62 @@ export type Database = {
       }
       telegram_prefs: {
         Row: {
+          alerts_muted_until: string | null
           created_at: string
+          daily_summary_hour: number
           detect_bookmaker_from_image: boolean
           last_bankroll_id: string | null
           last_bookmaker_id: string | null
+          last_pending_alert_at: string | null
+          last_summary_date: string | null
           last_tipster_id: string | null
+          max_daily_loss: number
+          max_house_exposure: number
+          max_open_bets: number
+          max_red_streak: number
+          max_stake: number
+          pending_alert_hours: number
+          require_confirmation: boolean
           updated_at: string
           user_id: string
         }
         Insert: {
+          alerts_muted_until?: string | null
           created_at?: string
+          daily_summary_hour?: number
           detect_bookmaker_from_image?: boolean
           last_bankroll_id?: string | null
           last_bookmaker_id?: string | null
+          last_pending_alert_at?: string | null
+          last_summary_date?: string | null
           last_tipster_id?: string | null
+          max_daily_loss?: number
+          max_house_exposure?: number
+          max_open_bets?: number
+          max_red_streak?: number
+          max_stake?: number
+          pending_alert_hours?: number
+          require_confirmation?: boolean
           updated_at?: string
           user_id: string
         }
         Update: {
+          alerts_muted_until?: string | null
           created_at?: string
+          daily_summary_hour?: number
           detect_bookmaker_from_image?: boolean
           last_bankroll_id?: string | null
           last_bookmaker_id?: string | null
+          last_pending_alert_at?: string | null
+          last_summary_date?: string | null
           last_tipster_id?: string | null
+          max_daily_loss?: number
+          max_house_exposure?: number
+          max_open_bets?: number
+          max_red_streak?: number
+          max_stake?: number
+          pending_alert_hours?: number
+          require_confirmation?: boolean
           updated_at?: string
           user_id?: string
         }
@@ -404,6 +515,69 @@ export type Database = {
             referencedColumns: ["id"]
           },
         ]
+      }
+      telegram_sessions: {
+        Row: {
+          bet_id: string | null
+          chat_id: number
+          created_at: string
+          draft_id: string | null
+          field: string | null
+          mode: string
+          updated_at: string
+          user_id: string
+        }
+        Insert: {
+          bet_id?: string | null
+          chat_id: number
+          created_at?: string
+          draft_id?: string | null
+          field?: string | null
+          mode: string
+          updated_at?: string
+          user_id: string
+        }
+        Update: {
+          bet_id?: string | null
+          chat_id?: number
+          created_at?: string
+          draft_id?: string | null
+          field?: string | null
+          mode?: string
+          updated_at?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "telegram_sessions_bet_id_fkey"
+            columns: ["bet_id"]
+            isOneToOne: false
+            referencedRelation: "bets"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "telegram_sessions_draft_id_fkey"
+            columns: ["draft_id"]
+            isOneToOne: false
+            referencedRelation: "telegram_drafts"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      telegram_updates: {
+        Row: {
+          created_at: string
+          update_id: number
+        }
+        Insert: {
+          created_at?: string
+          update_id: number
+        }
+        Update: {
+          created_at?: string
+          update_id?: number
+        }
+        Relationships: []
       }
       tipsters: {
         Row: {

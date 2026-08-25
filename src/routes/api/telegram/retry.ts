@@ -42,7 +42,7 @@ export const Route = createFileRoute("/api/telegram/retry")({
           const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
           const { data: job } = await supabaseAdmin
             .from("telegram_jobs")
-            .select("id, user_id, chat_id, file_id, caption, created_at")
+            .select("id, user_id, chat_id, file_id, file_unique_id, caption, created_at, attempts")
             .eq("id", jobId)
             .eq("user_id", userId)
             .maybeSingle();
@@ -55,8 +55,9 @@ export const Route = createFileRoute("/api/telegram/retry")({
           const { handlePhoto } = await import("@/routes/api/public/telegram/webhook");
           await supabaseAdmin
             .from("telegram_jobs")
-            .update({ status: "retried" })
+            .update({ status: "retried", attempts: Number(job.attempts ?? 1) + 1 })
             .eq("id", job.id);
+
 
           await handlePhoto(
             supabaseAdmin,
@@ -65,6 +66,7 @@ export const Route = createFileRoute("/api/telegram/retry")({
             job.file_id,
             job.caption ?? undefined,
             saoPauloDate(new Date(job.created_at)),
+            job.file_unique_id ?? null,
           );
 
           return Response.json({ ok: true });

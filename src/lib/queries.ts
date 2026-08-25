@@ -256,6 +256,7 @@ export type TelegramLink = {
   code: string;
   chat_id: number | null;
   linked_at: string | null;
+  expires_at: string | null;
 };
 
 function randomCode() {
@@ -266,6 +267,12 @@ function randomCode() {
   ).join("");
 }
 
+/** Códigos de vínculo valem 30 minutos. */
+function linkExpiry() {
+  return new Date(Date.now() + 30 * 60 * 1000).toISOString();
+}
+
+
 export function useTelegramLink() {
   const { user } = useAuth();
   return useQuery({
@@ -275,15 +282,15 @@ export function useTelegramLink() {
     queryFn: async (): Promise<TelegramLink> => {
       const { data, error } = await supabase
         .from("telegram_links")
-        .select("id, code, chat_id, linked_at")
+        .select("id, code, chat_id, linked_at, expires_at")
         .eq("user_id", user!.id)
         .maybeSingle();
       if (error) throw error;
       if (data) return data as TelegramLink;
       const created = await supabase
         .from("telegram_links")
-        .insert({ user_id: user!.id, code: randomCode() })
-        .select("id, code, chat_id, linked_at")
+        .insert({ user_id: user!.id, code: randomCode(), expires_at: linkExpiry() })
+        .select("id, code, chat_id, linked_at, expires_at")
         .single();
       if (created.error) throw created.error;
       return created.data as TelegramLink;
@@ -300,7 +307,7 @@ export function useTelegramActions() {
     mutationFn: async () => {
       const { error } = await supabase
         .from("telegram_links")
-        .update({ code: randomCode(), chat_id: null, linked_at: null })
+        .update({ code: randomCode(), chat_id: null, linked_at: null, expires_at: linkExpiry() })
         .eq("user_id", user!.id);
       if (error) throw error;
     },
