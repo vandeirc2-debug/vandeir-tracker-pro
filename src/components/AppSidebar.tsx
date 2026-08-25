@@ -31,7 +31,7 @@ const items = [
   { to: "/bancas", label: "Bancas", icon: WalletCards },
   { to: "/financeiro", label: "Financeiro", icon: Wallet },
   { to: "/analise", label: "Análise Gráfica", icon: LineChart },
-  { to: "/apostas", label: "Atualizar", icon: TrendingUp },
+  { to: "/apostas", label: "Apostas", icon: TrendingUp },
   { to: "/relatorios", label: "Relatórios", icon: ClipboardList },
   { to: "/tipsters", label: "Tipsters", icon: Users },
   { to: "/tutoriais", label: "Tutoriais", icon: BookOpen },
