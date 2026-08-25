@@ -54,7 +54,15 @@ export function TelegramCard() {
             </li>
             <li>Mande a print da aposta — pronto!</li>
           </ol>
+          <p className="mt-2 text-xs text-muted-foreground">
+            {link?.expires_at
+              ? new Date(link.expires_at).getTime() > Date.now()
+                ? `Código válido até ${new Date(link.expires_at).toLocaleTimeString("pt-BR", { timeZone: "America/Sao_Paulo", hour: "2-digit", minute: "2-digit" })}.`
+                : "Código expirado — gere um novo abaixo."
+              : "Por segurança, cada código vale 30 minutos e só pode ser usado em um chat."}
+          </p>
         </div>
+
 
         <div className="flex flex-wrap items-center gap-2">
           <code className="rounded-md border border-border px-3 py-2 font-mono text-sm tracking-widest">
