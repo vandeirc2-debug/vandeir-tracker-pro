@@ -1597,33 +1597,103 @@ function BetsPage() {
         <DialogContent className="sm:max-w-md bg-white border border-slate-200 text-slate-900 shadow-2xl rounded-2xl p-6">
           <DialogHeader className="mb-2">
             <DialogTitle className="text-xl font-bold text-slate-900">
-              Marcar todas como resultado
+              Atualizar resultados de {groupResult?.bets.length} pendente
+              {groupResult?.bets.length === 1 ? "" : "s"}
             </DialogTitle>
             <p className="mt-1 text-xs text-slate-500">
-              {groupResult?.ids.length} aposta{groupResult?.ids.length === 1 ? "" : "s"} de{" "}
-              {groupResult?.name} serão atualizadas. Esta ação altera os resultados e o lucro.
+              Apenas as apostas pendentes de {groupResult?.name} são exibidas. Apostas já
+              resolvidas (Green, Red, Anulada ou Cashout) não são alteradas.
             </p>
           </DialogHeader>
           <div className="space-y-4">
-            <div>
+            <div className="max-h-72 space-y-2 overflow-y-auto pr-1">
+              {groupResult?.bets.map((bet) => (
+                <div
+                  key={bet.id}
+                  className="rounded-lg border border-slate-200 p-2.5"
+                >
+                  <p className="truncate text-sm font-medium text-slate-900">{bet.entry}</p>
+                  <p className="mb-2 text-[11px] text-slate-500">
+                    {bet.bet_date} · odd {bet.odd} · {formatCurrency(Number(bet.stake), currency)}
+                  </p>
+                  <Select
+                    value={groupStatuses[bet.id] ?? "pendente"}
+                    onValueChange={(v) =>
+                      setGroupStatuses((prev) => ({ ...prev, [bet.id]: v as BetStatus }))
+                    }
+                  >
+                    <SelectTrigger className="h-9 bg-white border-slate-300 text-slate-900 text-sm">
+                      <SelectValue />
+                    </SelectTrigger>
+                    <SelectContent className="bg-white border-slate-200 text-slate-900">
+                      <SelectItem value="pendente">⏳ Manter pendente</SelectItem>
+                      {sortedStatuses
+                        .filter((s) => s !== "pendente")
+                        .map((s) => (
+                          <SelectItem key={s} value={s}>
+                            {STATUS_MARK[s]} {STATUS_LABEL[s]}
+                          </SelectItem>
+                        ))}
+                    </SelectContent>
+                  </Select>
+                </div>
+              ))}
+            </div>
+            <div className="rounded-lg border border-slate-200 bg-slate-50 p-3">
               <label className="mb-1.5 block text-xs font-semibold uppercase tracking-wider text-slate-600">
-                Resultado
+                Aplicar o mesmo resultado a todas
               </label>
-              <Select
-                value={groupResultStatus}
-                onValueChange={(v) => setGroupResultStatus(v as BetStatus)}
-              >
-                <SelectTrigger className="bg-white border-slate-300 text-slate-900">
-                  <SelectValue />
-                </SelectTrigger>
-                <SelectContent className="bg-white border-slate-200 text-slate-900">
-                  {sortedStatuses.map((s) => (
-                    <SelectItem key={s} value={s}>
-                      {STATUS_MARK[s]} {STATUS_LABEL[s]}
-                    </SelectItem>
-                  ))}
-                </SelectContent>
-              </Select>
+              <div className="flex items-center gap-2">
+                <Select
+                  value={groupResultStatus}
+                  onValueChange={(v) => {
+                    setGroupResultStatus(v as BetStatus);
+                    setApplyAllConfirm(false);
+                  }}
+                >
+                  <SelectTrigger className="h-9 bg-white border-slate-300 text-slate-900 text-sm">
+                    <SelectValue />
+                  </SelectTrigger>
+                  <SelectContent className="bg-white border-slate-200 text-slate-900">
+                    {sortedStatuses
+                      .filter((s) => s !== "pendente")
+                      .map((s) => (
+                        <SelectItem key={s} value={s}>
+                          {STATUS_MARK[s]} {STATUS_LABEL[s]}
+                        </SelectItem>
+                      ))}
+                  </SelectContent>
+                </Select>
+                <Button
+                  variant={applyAllConfirm ? "default" : "outline"}
+                  size="sm"
+                  className={
+                    applyAllConfirm
+                      ? "bg-amber-600 hover:bg-amber-700 text-white whitespace-nowrap"
+                      : "border-slate-300 text-slate-700 whitespace-nowrap"
+                  }
+                  onClick={() => {
+                    if (!applyAllConfirm) {
+                      setApplyAllConfirm(true);
+                      return;
+                    }
+                    setGroupStatuses((prev) =>
+                      Object.fromEntries(
+                        Object.keys(prev).map((id) => [id, groupResultStatus]),
+                      ),
+                    );
+                    setApplyAllConfirm(false);
+                  }}
+                >
+                  {applyAllConfirm ? "Confirmar para todas" : "Aplicar a todas"}
+                </Button>
+              </div>
+              {applyAllConfirm && (
+                <p className="mt-1.5 text-[11px] text-amber-700">
+                  Clique novamente para confirmar {STATUS_LABEL[groupResultStatus]} em todas as{" "}
+                  {groupResult?.bets.length} pendentes.
+                </p>
+              )}
             </div>
             <div className="flex items-center justify-end gap-2 border-t border-slate-100 pt-4">
               <Button
