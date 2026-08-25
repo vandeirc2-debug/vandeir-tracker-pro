@@ -42,7 +42,7 @@ function AppLayout() {
           <PanelLeft className="h-4 w-4" />
         </button>
 
-        <div className={`hidden md:block ${collapsed ? "hidden" : "block"}`}>
+        <div className={collapsed ? "hidden" : "hidden md:block"}>
           <AppSidebar />
         </div>
 
