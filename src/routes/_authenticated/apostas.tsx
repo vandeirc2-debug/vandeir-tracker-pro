@@ -403,6 +403,189 @@ function BetsPage() {
     }
   }
 
+  const colCount = selectionMode ? 12 : 11;
+
+  const renderRow = (bet: Bet) => {
+    const isSelected = selectedIds.includes(bet.id);
+    return (
+      <TableRow
+        key={bet.id}
+        className={`border-slate-100 hover:bg-slate-50/50 ${isSelected ? "bg-blue-50/50" : ""}`}
+      >
+        {selectionMode && (
+          <TableCell className="w-10">
+            <input
+              type="checkbox"
+              checked={isSelected}
+              onChange={() => toggleSelectOne(bet.id)}
+              className="rounded border-slate-300 text-blue-600 focus:ring-blue-500 h-4 w-4 cursor-pointer"
+            />
+          </TableCell>
+        )}
+        <TableCell className="whitespace-nowrap text-slate-700">
+          {bet.bet_date.split("-").reverse().join("/")}
+        </TableCell>
+        <TableCell className="text-slate-700">{nameOf(tipsters, bet.tipster_id)}</TableCell>
+        <TableCell className="text-slate-700">{nameOf(sports, bet.sport_id)}</TableCell>
+        <TableCell className="text-slate-700">{nameOf(bookmakers, bet.bookmaker_id)}</TableCell>
+        <TableCell className="max-w-[220px] truncate text-slate-900 font-medium" title={bet.entry}>
+          {bet.entry}
+          {duplicateIds.has(bet.id) && (
+            <span
+              className="ml-2 rounded border border-amber-300 bg-amber-50 px-1.5 py-0.5 text-[10px] font-semibold text-amber-700"
+              title="Possível duplicidade: mesma data, entrada, odd e stake"
+            >
+              ⚠ possível duplicada
+            </span>
+          )}
+        </TableCell>
+        <TableCell className="text-slate-700">{bet.market ?? "—"}</TableCell>
+        <TableCell className="text-right text-slate-900 font-medium">
+          {Number(bet.odd).toFixed(2)}
+        </TableCell>
+        <TableCell className="text-right text-slate-900">
+          {formatCurrency(bet.stake, currency)}
+        </TableCell>
+        <TableCell>
+          <Badge
+            variant="outline"
+            className={`${statusTone(bet.status)} shadow-none font-medium cursor-pointer hover:opacity-80 transition-opacity`}
+            onClick={() => {
+              setStatusModalBet(bet);
+              setQuickStatus(bet.status);
+              setQuickProfit(String(bet.profit || ""));
+            }}
+          >
+            <span aria-hidden="true" className="mr-1">
+              {STATUS_MARK[bet.status]}
+            </span>
+            {STATUS_LABEL[bet.status]}
+          </Badge>
+        </TableCell>
+        <TableCell
+          className={`text-right font-semibold ${
+            bet.profit > 0
+              ? "text-emerald-500"
+              : bet.profit < 0
+                ? "text-red-500"
+                : "text-slate-400"
+          }`}
+        >
+          {formatCurrency(bet.profit, currency)}
+        </TableCell>
+        <TableCell className="whitespace-nowrap text-right">
+          <Button
+            variant="ghost"
+            size="icon"
+            className="text-slate-400 hover:text-blue-600 hover:bg-blue-50"
+            onClick={() => {
+              setEditing(bet);
+              setOpen(true);
+            }}
+          >
+            <Pencil className="h-4 w-4" />
+          </Button>
+          <Button
+            variant="ghost"
+            size="icon"
+            className="text-slate-400 hover:text-red-600 hover:bg-red-50"
+            onClick={async () => {
+              await remove.mutateAsync(bet.id);
+              toast.success("Aposta removida.");
+            }}
+          >
+            <Trash2 className="h-4 w-4" />
+          </Button>
+        </TableCell>
+      </TableRow>
+    );
+  };
+
+  const renderMobileCard = (bet: Bet) => (
+    <div key={bet.id} className="rounded-lg border border-slate-200 bg-white p-3 text-sm">
+      <div className="flex items-start justify-between gap-2">
+        <div className="min-w-0">
+          <p className="truncate font-semibold text-slate-900">{bet.entry}</p>
+          <p className="text-xs text-slate-500">
+            {bet.bet_date.split("-").reverse().join("/")} · {bet.market ?? "—"}
+          </p>
+        </div>
+        <Badge
+          variant="outline"
+          className={`${statusTone(bet.status)} shrink-0 shadow-none font-medium`}
+          onClick={() => {
+            setStatusModalBet(bet);
+            setQuickStatus(bet.status);
+            setQuickProfit(String(bet.profit || ""));
+          }}
+        >
+          <span aria-hidden="true" className="mr-1">
+            {STATUS_MARK[bet.status]}
+          </span>
+          {STATUS_LABEL[bet.status]}
+        </Badge>
+      </div>
+      <div className="mt-2 flex items-center justify-between text-xs text-slate-600">
+        <span>
+          Odd {Number(bet.odd).toFixed(2)} · Stake {formatCurrency(bet.stake, currency)}
+        </span>
+        <div className="flex items-center gap-1">
+          <Button
+            variant="ghost"
+            size="icon"
+            className="h-8 w-8 text-slate-400 hover:text-blue-600"
+            onClick={() => {
+              setEditing(bet);
+              setOpen(true);
+            }}
+          >
+            <Pencil className="h-4 w-4" />
+          </Button>
+          <Button
+            variant="ghost"
+            size="icon"
+            className="h-8 w-8 text-slate-400 hover:text-red-600"
+            onClick={async () => {
+              await remove.mutateAsync(bet.id);
+              toast.success("Aposta removida.");
+            }}
+          >
+            <Trash2 className="h-4 w-4" />
+          </Button>
+        </div>
+      </div>
+    </div>
+  );
+
+  const tableHeader = (
+    <TableHeader>
+      <TableRow className="border-slate-200 hover:bg-transparent [&>th]:sticky [&>th]:top-0 [&>th]:z-20 [&>th]:bg-white [&>th]:shadow-[inset_0_-1px_0_rgb(226_232_240)] dark:[&>th]:bg-zinc-900">
+        {selectionMode && (
+          <TableHead className="w-10">
+            <input
+              type="checkbox"
+              checked={paginatedBets.length > 0 && selectedIds.length === paginatedBets.length}
+              onChange={toggleSelectAll}
+              className="rounded border-slate-300 text-blue-600 focus:ring-blue-500 h-4 w-4 cursor-pointer"
+            />
+          </TableHead>
+        )}
+        <TableHead className="text-slate-500 font-medium">Data</TableHead>
+        <TableHead className="text-slate-500 font-medium">Tipster</TableHead>
+        <TableHead className="text-slate-500 font-medium">Esporte</TableHead>
+        <TableHead className="text-slate-500 font-medium">Casa</TableHead>
+        <TableHead className="text-slate-500 font-medium">Entrada</TableHead>
+        <TableHead className="text-slate-500 font-medium">Mercado</TableHead>
+        <TableHead className="text-right text-slate-500 font-medium">Odd</TableHead>
+        <TableHead className="text-right text-slate-500 font-medium">Stake</TableHead>
+        <TableHead className="text-slate-500 font-medium">Status</TableHead>
+        <TableHead className="text-right text-slate-500 font-medium">Lucro</TableHead>
+        <TableHead />
+      </TableRow>
+    </TableHeader>
+  );
+
+
 
   const toggleSelectAll = () => {
     if (selectedIds.length === paginatedBets.length) {
