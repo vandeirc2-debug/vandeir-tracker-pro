@@ -1037,34 +1037,51 @@ async function handleMessage(admin: SupabaseAdmin, message: any) {
   if (lower.startsWith("/fila")) {
     const { data: jobs } = await admin
       .from("telegram_jobs")
-      .select("status, caption, error, created_at")
+      .select("status, caption, error, created_at, attempts")
       .eq("user_id", userId)
       .order("created_at", { ascending: false })
-      .limit(10);
+      .limit(20);
     if (!jobs?.length) {
       await sendMessage(chatId, "📭 Nenhuma print enviada ainda.");
       return;
     }
-    const pending = jobs.filter((job) => job.status === "pending" || job.status === "processing");
+    const count = (statuses: string[]) => jobs.filter((job) => statuses.includes(job.status)).length;
+    const waiting = count(["pending", "processing"]);
     const icon: Record<string, string> = {
       pending: "⏳",
       processing: "🔎",
+      review: "🔎",
       done: "✅",
       error: "⚠️",
+      cancelled: "🚫",
+      retried: "🔁",
     };
-    const lines = jobs.map((job) => {
+    const lines = jobs.slice(0, 10).map((job) => {
       const when = new Date(job.created_at).toLocaleTimeString("pt-BR", {
         timeZone: "America/Sao_Paulo",
         hour: "2-digit",
         minute: "2-digit",
       });
       const detail = job.status === "error" ? ` — ${job.error ?? "erro"}` : "";
+      const tries = Number(job.attempts ?? 1) > 1 ? ` (tentativa ${job.attempts})` : "";
       const caption = job.caption ? ` · ${job.caption.split(/\r?\n/).join(" / ")}` : "";
-      return `${icon[job.status] ?? "•"} ${when}${caption}${detail}`;
+      return `${icon[job.status] ?? "•"} ${when}${caption}${tries}${detail}`;
     });
     await sendMessage(
       chatId,
-      `<b>🗂️ Fila de prints</b>\nEm processamento: <b>${pending.length}</b>\n\n${lines.join("\n")}`,
+      [
+        "<b>🗂️ Fila de prints</b>",
+        `Na fila: <b>${waiting}</b> · Salvas: <b>${count(["done"])}</b> · Em revisão: <b>${count(["review"])}</b>`,
+        `Ignoradas/canceladas: <b>${count(["cancelled"])}</b> · Com erro: <b>${count(["error"])}</b>`,
+        "",
+        ...lines,
+      ].join("\n"),
+      {
+        inline_keyboard: [
+          [{ text: "🚫 Cancelar o que ainda não foi processado", callback_data: "q|cancel" }],
+          [{ text: "🔎 Ver leituras em revisão", callback_data: "q|noop" }],
+        ],
+      },
     );
     return;
   }
