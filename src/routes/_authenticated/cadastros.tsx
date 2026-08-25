@@ -5,6 +5,7 @@ import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { TelegramCard } from "@/components/TelegramCard";
 import { TelegramMonitor } from "@/components/TelegramMonitor";
+import { DataQualityCard } from "@/components/DataQualityCard";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -251,6 +252,8 @@ function CadastrosPage() {
             <TelegramCard />
             <TelegramMonitor />
           </div>
+
+          <DataQualityCard />
         </div>
 
         {/* Coluna Direita: Listas Dinâmicas (Casas, Esportes, Bancas) */}
