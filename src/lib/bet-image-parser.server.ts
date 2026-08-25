@@ -1,0 +1,221 @@
+type ParsedImageBet = {
+  date: string | null;
+  bookmaker: string | null;
+  tipster: string | null;
+  sport: string | null;
+  entry: string | null;
+  market: string | null;
+  odds: number | null;
+  stake: number | null;
+  potential_return: number | null;
+};
+
+type VisionResponse = ParsedImageBet;
+
+type ChatCompletion = {
+  choices?: { message?: { content?: string | null } }[];
+};
+
+const AI_GATEWAY_URL = "https://ai.gateway.lovable.dev/v1/chat/completions";
+const DEFAULT_VISION_MODEL = "google/gemini-2.5-flash";
+const SAO_PAULO_TIMEZONE = "America/Sao_Paulo";
+
+const EXTRACTION_PROMPT = `Você extrai dados de prints de bilhetes de apostas, incluindo apostas MÚLTIPLAS. Analise o bilhete de aposta e retorne SOMENTE um objeto JSON válido, sem markdown.
+
+IMPORTANTE PARA MÚLTIPLAS: Se o bilhete for uma aposta múltipla (vários jogos no mesmo bilhete), no campo "entry" você deve listar TODAS as seleções separadas por " / ". Exemplo: "Team Spirit / Bilibili Gaming / Palmeiras / Barcelona".
+
+REGRA PARA MERCADOS (MUITO IMPORTANTE):
+- O campo "market" deve conter os mercados/seleções reais identificados no bilhete.
+- Se for múltipla, concatene as seleções separadas por " / ". Exemplo: "Resultado do 1º Tempo / Menos de 0.5 Total de gols / Próximo gol".
+- NUNCA use automaticamente textos de interface da casa como nome do mercado.
+- Exemplos de textos que NÃO são mercados: "CRIAR APOSTA", "APOSTA TURBINADA", "MÚLTIPLA", "SIMPLES". Se encontrar esses textos, IGNORE-OS e procure o mercado real (ex: "Resultado Final", "Ambas Marcam", etc).
+
+REGRA DE OURO: nunca invente valores. Se algum campo não puder ser identificado com segurança, retorne null para esse campo.
+
+REGRA DE INFERÊNCIA DE ESPORTE:
+Se o campo "sport" não estiver explícito, use o campo "entry", "market" e os nomes dos times/competidores para determinar a modalidade.
+- "Manchester City x Bournemouth" -> "Futebol"
+- "Palmeiras x Flamengo" -> "Futebol"
+- "Mais de 2.5 gols" -> "Futebol"
+- "Lakers x Celtics" -> "Basquete"
+- "Novak Djokovic" -> "Tênis"
+- Se houver múltiplos esportes no mesmo bilhete, retorne null para "sport".
+- Se não houver evidência clara, retorne null.
+
+Formato obrigatório:
+{
+  "bookmaker": null,
+  "entry": null,
+  "sport": null,
+  "market": null,
+  "date": null,
+  "odds": null,
+  "stake": null,
+  "potential_return": null,
+  "tipster": null
+}
+
+Definições dos campos:
+- bookmaker: casa de apostas identificada no bilhete.
+- entry: evento/jogo principal (ex: "Time A x Time B").
+- sport: modalidade esportiva (ex: "Futebol", "Basquete").
+- market: mercado/aposta realizada (ex: "Resultado Final", "Mais de 2.5 gols"). NUNCA use "Criar Aposta" ou "Múltipla" aqui.
+- date: data do evento no formato YYYY-MM-DD. REGRA CRÍTICA: Se o ano não estiver visível na imagem (ex: "23/08"), NÃO invente um ano antigo (como 2023). Use o contexto da data atual fornecida na legenda/contexto para completar o ano. Se a imagem contiver MÚLTIPLAS seleções com datas diferentes, retorne a data da PRIMEIRA seleção ou a data do bilhete.
+- odds: odd total final da aposta (número).
+- stake: valor efetivamente apostado (número).
+- potential_return: valor de retorno potencial ou ganho total exibido no bilhete (número).
+- tipster: utilize a legenda fornecida quando disponível; caso contrário, null.`;
+
+function cleanText(value: unknown): string | null {
+  if (typeof value !== "string") return null;
+  const clean = value.replace(/\s+/g, " ").replace(/^[\s,:-]+|[\s,:-]+$/g, "").trim();
+  return clean || null;
+}
+
+function numberFromVision(value: unknown): number | null {
+  if (typeof value === "number") return Number.isFinite(value) ? value : null;
+  if (typeof value !== "string") return null;
+  const compact = value.replace(/[^0-9,.-]/g, "").trim();
+  if (!compact) return null;
+  const normalized = compact.includes(",") ? compact.replace(/\./g, "").replace(",", ".") : compact;
+  const parsed = Number(normalized);
+  return Number.isFinite(parsed) ? parsed : null;
+}
+
+function parseJsonObject(content: string | null | undefined): VisionResponse {
+  if (!content) throw new Error("A IA não retornou dados de leitura.");
+  let parsed: any;
+  try {
+    parsed = JSON.parse(content);
+  } catch {
+    const match = content.match(/\{[\s\S]*\}/);
+    if (!match) throw new Error("A IA não retornou um JSON válido.");
+    parsed = JSON.parse(match[0]);
+  }
+  
+  let date = cleanText(parsed.date);
+  
+  // Normalização de data baseada no ano atual se vier incompleta (ex: "23/08")
+  if (date && date.includes("/")) {
+    const parts = date.split("/");
+    const d = parts[0];
+    const m = parts[1];
+    const y = parts[2];
+    
+    if (parts.length === 2 && d && m) {
+      // Formato DD/MM -> DD/MM/YYYY (Ano atual 2026)
+      date = `2026-${m.padStart(2, "0")}-${d.padStart(2, "0")}`;
+    } else if (parts.length === 3 && d && m && y) {
+      let year = y;
+      if (year.length === 2) year = `20${year}`;
+      date = `${year}-${m.padStart(2, "0")}-${d.padStart(2, "0")}`;
+    }
+  }
+
+  return {
+    bookmaker: cleanText(parsed.bookmaker),
+    entry: cleanText(parsed.entry),
+    sport: cleanText(parsed.sport),
+    market: cleanText(parsed.market),
+    date: date,
+    odds: numberFromVision(parsed.odds),
+    stake: numberFromVision(parsed.stake),
+    potential_return: numberFromVision(parsed.potential_return),
+    tipster: cleanText(parsed.tipster)
+  };
+}
+
+async function requestVisionJson(systemPrompt: string, userText: string, dataUrl: string, lovableKey: string | undefined) {
+  if (!lovableKey) throw new Error("LOVABLE_API_KEY is not configured");
+  
+  console.log(`[IA] Iniciando chamada com modelo: ${DEFAULT_VISION_MODEL}`);
+  const startTime = Date.now();
+  
+  const response = await fetch(AI_GATEWAY_URL, {
+    method: "POST",
+    headers: { Authorization: `Bearer ${lovableKey}`, "Content-Type": "application/json" },
+    body: JSON.stringify({
+      model: DEFAULT_VISION_MODEL,
+      temperature: 0,
+      messages: [
+        { role: "system", content: systemPrompt },
+        {
+          role: "user",
+          content: [
+            { type: "text", text: userText },
+            { type: "image_url", image_url: { url: dataUrl, detail: "high" } },
+          ],
+        },
+      ],
+    }),
+  });
+
+  const duration = Date.now() - startTime;
+  const text = await response.text();
+
+  if (response.status === 429) {
+    console.error(`[IA] Rate limit atingido para ${DEFAULT_VISION_MODEL}`);
+    throw new Error("O leitor de imagens atingiu o limite temporário (Rate Limit). Aguarde um minuto e tente novamente.");
+  }
+
+  if (!response.ok) {
+    console.error(`[IA] Erro ${response.status} após ${duration}ms: ${text}`);
+    throw new Error("Não consegui processar esta imagem agora. Tente novamente em instantes.");
+  }
+
+  console.log(`[IA] Sucesso com modelo ${DEFAULT_VISION_MODEL} em ${duration}ms`);
+  const completion = JSON.parse(text) as ChatCompletion;
+  const content = completion.choices?.[0]?.message?.content;
+  console.log(`[IA] Resposta bruta (content):`, content);
+  return parseJsonObject(content);
+}
+
+export async function parseBetFromImageWithVerification(
+  dataUrl: string,
+  caption: string | undefined,
+  lovableKey: string | undefined,
+  options?: { referenceDate?: string },
+): Promise<ParsedImageBet> {
+  console.log(`[IA] Iniciando extração com verificação...`);
+  const extracted = await requestVisionJson(
+    EXTRACTION_PROMPT,
+    `Extraia os dados deste bilhete. Data de referência (hoje): ${options?.referenceDate || "2026-08-24"}.${caption?.trim() ? `\nLegenda fornecida pelo usuário: ${caption.trim()}` : ""}`,
+    dataUrl,
+    lovableKey
+  );
+
+  // Fallback 1: Se a odd total não foi identificada mas temos stake e retorno potencial, calculamos a odd.
+  if (extracted.odds === null && extracted.stake && extracted.stake > 0 && extracted.potential_return && extracted.potential_return > 0) {
+    console.log(`[IA] Odd total ausente, calculando via prêmio/stake: ${extracted.potential_return} / ${extracted.stake}`);
+    const calculated = extracted.potential_return / extracted.stake;
+    extracted.odds = Math.round(calculated * 100) / 100;
+  }
+
+  // Fallback 2: Se a stake não foi identificada mas temos retorno potencial e odd, calculamos a stake.
+  if (extracted.stake === null && extracted.odds && extracted.odds > 0 && extracted.potential_return && extracted.potential_return > 0) {
+    console.log(`[IA] Stake ausente, calculando via prêmio/odd: ${extracted.potential_return} / ${extracted.odds}`);
+    const calculated = extracted.potential_return / extracted.odds;
+    extracted.stake = Math.round(calculated * 100) / 100;
+  }
+
+  if (!extracted.entry || extracted.odds === null || extracted.stake === null) {
+    throw new Error("Não consegui confirmar entrada, odd e stake nesta imagem. Envie uma print mais nítida ou como arquivo.");
+  }
+
+  return extracted;
+}
+
+export async function parseBetFromImage(
+  dataUrl: string,
+  caption: string | undefined,
+  options?: { referenceDate?: string },
+): Promise<ParsedImageBet> {
+  const lovableKey = process.env['LOVABLE_API_KEY'];
+  return parseBetFromImageWithVerification(dataUrl, caption, lovableKey, options);
+}
+
+// Keep export for normalization if needed by webhook, but simplified
+export function normalizeSportForStorage(value: string | null | undefined): string | null {
+  if (!value) return null;
+  return cleanText(value);
+}

@@ -1,0 +1,343 @@
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { supabase } from "@/integrations/supabase/client";
+import { useAuth } from "@/lib/auth";
+import { DEFAULT_BOOKMAKERS, DEFAULT_SPORTS, type Bet, type NamedRow } from "@/lib/bets";
+
+export type LookupTable = "tipsters" | "bookmakers" | "sports" | "bankrolls";
+
+export type Profile = {
+  id: string;
+  display_name: string | null;
+  initial_bankroll: number;
+  currency: string;
+};
+
+export type FinancialTransactionKind = "deposito" | "saque" | "ajuste";
+
+export type FinancialTransaction = {
+  id: string;
+  bookmaker_id: string;
+  kind: FinancialTransactionKind;
+  amount: number;
+  description: string | null;
+  transaction_date: string;
+  created_at: string;
+};
+
+export function useProfile() {
+  const { user } = useAuth();
+  return useQuery({
+    queryKey: ["profile", user?.id],
+    enabled: !!user,
+    queryFn: async (): Promise<Profile> => {
+      const { data, error } = await supabase
+        .from("profiles")
+        .select("id, display_name, initial_bankroll, currency")
+        .eq("id", user!.id)
+        .maybeSingle();
+      if (error) throw error;
+      if (data) return data as Profile;
+
+      // New profile creation
+      const { data: inserted, error: insertError } = await supabase
+        .from("profiles")
+        .insert({
+          id: user!.id,
+          display_name: (user!.user_metadata?.["full_name"] as string) ?? user!.email,
+        })
+        .select("id, display_name, initial_bankroll, currency")
+        .single();
+      
+      if (insertError) throw insertError;
+
+      // Seed default sports and bookmakers for new users only once
+      await Promise.allSettled([
+        supabase.from("sports").insert(DEFAULT_SPORTS.map((name) => ({ name, user_id: user!.id }))),
+        supabase.from("bookmakers").insert(DEFAULT_BOOKMAKERS.map((name) => ({ name, user_id: user!.id }))),
+      ]);
+
+      return inserted as Profile;
+    },
+  });
+}
+
+export function useUpdateProfile() {
+  const { user } = useAuth();
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: async (values: Partial<Profile>) => {
+      const { error } = await supabase.from("profiles").update(values).eq("id", user!.id);
+      if (error) throw error;
+    },
+    onSuccess: () => qc.invalidateQueries({ queryKey: ["profile"] }),
+  });
+}
+
+export function useLookup(table: LookupTable) {
+  const { user } = useAuth();
+  return useQuery({
+    queryKey: [table, user?.id],
+    enabled: !!user,
+    queryFn: async (): Promise<NamedRow[]> => {
+      const { data, error } = await supabase
+        .from(table)
+        .select("id, name")
+        .eq("user_id", user!.id)
+        .order("name");
+
+      if (error) throw error;
+      return (data ?? []) as NamedRow[];
+    },
+  });
+}
+
+export function useSaveLookup(table: LookupTable) {
+  const { user } = useAuth();
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: async (values: { id?: string; name: string; notes?: string | null }) => {
+      const extra = table === "tipsters" ? { notes: values.notes ?? null } : {};
+      if (values.id) {
+        const { error } = await supabase
+          .from(table)
+          // eslint-disable-next-line @typescript-eslint/no-explicit-any
+          .update({ name: values.name, ...extra } as any)
+          .eq("id", values.id);
+        if (error) throw error;
+        return;
+      }
+
+      const { error } = await supabase.from(table).insert({
+        name: values.name,
+        user_id: user!.id,
+        ...extra,
+        // eslint-disable-next-line @typescript-eslint/no-explicit-any
+      } as any);
+      if (error) throw error;
+    },
+    onSuccess: () => qc.invalidateQueries({ queryKey: [table] }),
+  });
+}
+
+export function useDeleteLookup(table: LookupTable) {
+  const { user } = useAuth();
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: async (id: string) => {
+      const { error } = await supabase.from(table).delete().eq("id", id).eq("user_id", user!.id);
+      if (error) throw error;
+    },
+    onSuccess: () => {
+      qc.invalidateQueries({ queryKey: [table] });
+      qc.invalidateQueries({ queryKey: ["bets"] });
+    },
+  });
+}
+
+
+export function useCreateLookup(table: LookupTable) {
+  const { user } = useAuth();
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: async (name: string): Promise<string | null> => {
+      const { data, error } = await supabase
+        .from(table)
+        // eslint-disable-next-line @typescript-eslint/no-explicit-any
+        .insert({ name, user_id: user!.id } as any)
+        .select("id")
+        .single();
+      if (error) throw error;
+      return data?.id ?? null;
+    },
+    onSuccess: () => qc.invalidateQueries({ queryKey: [table] }),
+  });
+}
+
+export type TelegramLink = {
+  id: string;
+  code: string;
+  chat_id: number | null;
+  linked_at: string | null;
+};
+
+function randomCode() {
+  const alphabet = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
+  return Array.from(
+    { length: 8 },
+    () => alphabet[Math.floor(Math.random() * alphabet.length)],
+  ).join("");
+}
+
+export function useTelegramLink() {
+  const { user } = useAuth();
+  return useQuery({
+    queryKey: ["telegram_link", user?.id],
+    enabled: !!user,
+    refetchInterval: 15000,
+    queryFn: async (): Promise<TelegramLink> => {
+      const { data, error } = await supabase
+        .from("telegram_links")
+        .select("id, code, chat_id, linked_at")
+        .eq("user_id", user!.id)
+        .maybeSingle();
+      if (error) throw error;
+      if (data) return data as TelegramLink;
+      const created = await supabase
+        .from("telegram_links")
+        .insert({ user_id: user!.id, code: randomCode() })
+        .select("id, code, chat_id, linked_at")
+        .single();
+      if (created.error) throw created.error;
+      return created.data as TelegramLink;
+    },
+  });
+}
+
+export function useTelegramActions() {
+  const { user } = useAuth();
+  const qc = useQueryClient();
+  const invalidate = () => qc.invalidateQueries({ queryKey: ["telegram_link"] });
+
+  const regenerate = useMutation({
+    mutationFn: async () => {
+      const { error } = await supabase
+        .from("telegram_links")
+        .update({ code: randomCode(), chat_id: null, linked_at: null })
+        .eq("user_id", user!.id);
+      if (error) throw error;
+    },
+    onSuccess: invalidate,
+  });
+
+  const unlink = useMutation({
+    mutationFn: async () => {
+      const { error } = await supabase
+        .from("telegram_links")
+        .update({ chat_id: null, linked_at: null })
+        .eq("user_id", user!.id);
+      if (error) throw error;
+    },
+    onSuccess: invalidate,
+  });
+
+  return { regenerate, unlink };
+}
+
+export function useTelegramWebhookReconnect() {
+  const { session } = useAuth();
+
+  return useMutation({
+    mutationFn: async () => {
+      const token = session?.access_token;
+      if (!token) throw new Error("Sua sessão expirou. Entre novamente.");
+
+      const response = await fetch("/api/telegram/reconnect", {
+        method: "POST",
+        headers: { Authorization: `Bearer ${token}` },
+      });
+      const text = await response.text();
+      let payload: { error?: string; webhookUrl?: string; silent?: boolean };
+      try {
+        payload = JSON.parse(text) as { error?: string; webhookUrl?: string; silent?: boolean };
+      } catch {
+        throw new Error("O servidor não conseguiu atualizar o bot. Confira as variáveis do Vercel.");
+      }
+      if (!response.ok) {
+        const error = new Error(payload.error ?? "Não consegui atualizar o bot.");
+        if (payload.silent) (error as any).silent = true;
+        throw error;
+      }
+      return payload.webhookUrl;
+    },
+  });
+}
+
+const BET_FIELDS =
+  "id, bet_date, tipster_id, bookmaker_id, sport_id, bankroll_id, competition, entry, market, odd, stake, status, profit, notes";
+
+export function useBets() {
+  const { user } = useAuth();
+  return useQuery({
+    queryKey: ["bets", user?.id],
+    enabled: !!user,
+    queryFn: async (): Promise<Bet[]> => {
+      const { data, error } = await supabase
+        .from("bets")
+        .select(BET_FIELDS)
+        .order("bet_date", { ascending: false })
+        .order("created_at", { ascending: false });
+      if (error) throw error;
+      return (data ?? []).map((row) => ({
+        ...row,
+        odd: Number(row.odd),
+        stake: Number(row.stake),
+        profit: Number(row.profit),
+      })) as Bet[];
+    },
+  });
+}
+
+export type BetInput = Omit<Bet, "id"> & { id?: string | undefined };
+
+export function useSaveBet() {
+  const { user } = useAuth();
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: async (values: BetInput) => {
+      const { id, ...rest } = values;
+      if (id) {
+        const { error } = await supabase.from("bets").update(rest).eq("id", id);
+        if (error) throw error;
+        return;
+      }
+      const { error } = await supabase.from("bets").insert({ ...rest, user_id: user!.id });
+      if (error) throw error;
+    },
+    onSuccess: () => qc.invalidateQueries({ queryKey: ["bets"] }),
+  });
+}
+
+export function useDeleteBet() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: async (id: string) => {
+      const { error } = await supabase.from("bets").delete().eq("id", id);
+      if (error) throw error;
+    },
+    onSuccess: () => qc.invalidateQueries({ queryKey: ["bets"] }),
+  });
+}
+
+export function useFinancialTransactions() {
+  const { user } = useAuth();
+  return useQuery({
+    queryKey: ["financial_transactions", user?.id],
+    enabled: !!user,
+    queryFn: async (): Promise<FinancialTransaction[]> => {
+      const { data, error } = await supabase
+        .from("financial_transactions")
+        .select("id, bookmaker_id, kind, amount, description, transaction_date, created_at")
+        .order("transaction_date", { ascending: false })
+        .order("created_at", { ascending: false });
+      if (error) throw error;
+      return (data ?? []).map((row) => ({
+        ...row,
+        amount: Number(row.amount),
+      })) as FinancialTransaction[];
+    },
+  });
+}
+
+export function useSaveFinancialTransaction() {
+  const { user } = useAuth();
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: async (values: Omit<FinancialTransaction, "id" | "created_at">) => {
+      const { error } = await supabase
+        .from("financial_transactions")
+        .insert({ ...values, user_id: user!.id });
+      if (error) throw error;
+    },
+    onSuccess: () => qc.invalidateQueries({ queryKey: ["financial_transactions"] }),
+  });
+}

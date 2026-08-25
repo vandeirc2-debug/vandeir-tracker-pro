@@ -10,33 +10,219 @@
 
 import { Route as rootRouteImport } from './routes/__root'
 import { Route as IndexRouteImport } from './routes/index'
+import { Route as AuthenticatedRouteRouteImport } from './routes/_authenticated/route'
+import { Route as AuthRouteImport } from './routes/auth'
+import { Route as AuthenticatedAnaliseRouteImport } from './routes/_authenticated/analise'
+import { Route as AuthenticatedApostasRouteImport } from './routes/_authenticated/apostas'
+import { Route as AuthenticatedBancasRouteImport } from './routes/_authenticated/bancas'
+import { Route as AuthenticatedCadastrosRouteImport } from './routes/_authenticated/cadastros'
+import { Route as AuthenticatedCasasdeapostasRouteImport } from './routes/_authenticated/casasdeapostas'
+import { Route as AuthenticatedDashboardRouteImport } from './routes/_authenticated/dashboard'
+import { Route as AuthenticatedFinanceiroRouteImport } from './routes/_authenticated/financeiro'
+import { Route as AuthenticatedRelatoriosRouteImport } from './routes/_authenticated/relatorios'
+import { Route as AuthenticatedTipstersRouteImport } from './routes/_authenticated/tipsters'
+import { Route as AuthenticatedTutoriaisRouteImport } from './routes/_authenticated/tutoriais'
+import { Route as ApiBetsScanRouteImport } from './routes/api/bets/scan'
+import { Route as ApiTelegramReconnectRouteImport } from './routes/api/telegram/reconnect'
+import { Route as ApiPublicTelegramWebhookRouteImport } from './routes/api/public/telegram/webhook'
 
 const IndexRoute = IndexRouteImport.update({
   id: '/',
   path: '/',
   getParentRoute: () => rootRouteImport,
 } as any)
+const AuthenticatedRouteRoute = AuthenticatedRouteRouteImport.update({
+  id: '/_authenticated',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const AuthRoute = AuthRouteImport.update({
+  id: '/auth',
+  path: '/auth',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const AuthenticatedAnaliseRoute = AuthenticatedAnaliseRouteImport.update({
+  id: '/analise',
+  path: '/analise',
+  getParentRoute: () => AuthenticatedRouteRoute,
+} as any)
+const AuthenticatedApostasRoute = AuthenticatedApostasRouteImport.update({
+  id: '/apostas',
+  path: '/apostas',
+  getParentRoute: () => AuthenticatedRouteRoute,
+} as any)
+const AuthenticatedBancasRoute = AuthenticatedBancasRouteImport.update({
+  id: '/bancas',
+  path: '/bancas',
+  getParentRoute: () => AuthenticatedRouteRoute,
+} as any)
+const AuthenticatedCadastrosRoute = AuthenticatedCadastrosRouteImport.update({
+  id: '/cadastros',
+  path: '/cadastros',
+  getParentRoute: () => AuthenticatedRouteRoute,
+} as any)
+const AuthenticatedCasasdeapostasRoute =
+  AuthenticatedCasasdeapostasRouteImport.update({
+    id: '/casasdeapostas',
+    path: '/casasdeapostas',
+    getParentRoute: () => AuthenticatedRouteRoute,
+  } as any)
+const AuthenticatedDashboardRoute = AuthenticatedDashboardRouteImport.update({
+  id: '/dashboard',
+  path: '/dashboard',
+  getParentRoute: () => AuthenticatedRouteRoute,
+} as any)
+const AuthenticatedFinanceiroRoute = AuthenticatedFinanceiroRouteImport.update({
+  id: '/financeiro',
+  path: '/financeiro',
+  getParentRoute: () => AuthenticatedRouteRoute,
+} as any)
+const AuthenticatedRelatoriosRoute = AuthenticatedRelatoriosRouteImport.update({
+  id: '/relatorios',
+  path: '/relatorios',
+  getParentRoute: () => AuthenticatedRouteRoute,
+} as any)
+const AuthenticatedTipstersRoute = AuthenticatedTipstersRouteImport.update({
+  id: '/tipsters',
+  path: '/tipsters',
+  getParentRoute: () => AuthenticatedRouteRoute,
+} as any)
+const AuthenticatedTutoriaisRoute = AuthenticatedTutoriaisRouteImport.update({
+  id: '/tutoriais',
+  path: '/tutoriais',
+  getParentRoute: () => AuthenticatedRouteRoute,
+} as any)
+const ApiBetsScanRoute = ApiBetsScanRouteImport.update({
+  id: '/api/bets/scan',
+  path: '/api/bets/scan',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ApiTelegramReconnectRoute = ApiTelegramReconnectRouteImport.update({
+  id: '/api/telegram/reconnect',
+  path: '/api/telegram/reconnect',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ApiPublicTelegramWebhookRoute =
+  ApiPublicTelegramWebhookRouteImport.update({
+    id: '/api/public/telegram/webhook',
+    path: '/api/public/telegram/webhook',
+    getParentRoute: () => rootRouteImport,
+  } as any)
 
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
+  '/auth': typeof AuthRoute
+  '/analise': typeof AuthenticatedAnaliseRoute
+  '/apostas': typeof AuthenticatedApostasRoute
+  '/bancas': typeof AuthenticatedBancasRoute
+  '/cadastros': typeof AuthenticatedCadastrosRoute
+  '/casasdeapostas': typeof AuthenticatedCasasdeapostasRoute
+  '/dashboard': typeof AuthenticatedDashboardRoute
+  '/financeiro': typeof AuthenticatedFinanceiroRoute
+  '/relatorios': typeof AuthenticatedRelatoriosRoute
+  '/tipsters': typeof AuthenticatedTipstersRoute
+  '/tutoriais': typeof AuthenticatedTutoriaisRoute
+  '/api/bets/scan': typeof ApiBetsScanRoute
+  '/api/telegram/reconnect': typeof ApiTelegramReconnectRoute
+  '/api/public/telegram/webhook': typeof ApiPublicTelegramWebhookRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
+  '/auth': typeof AuthRoute
+  '/analise': typeof AuthenticatedAnaliseRoute
+  '/apostas': typeof AuthenticatedApostasRoute
+  '/bancas': typeof AuthenticatedBancasRoute
+  '/cadastros': typeof AuthenticatedCadastrosRoute
+  '/casasdeapostas': typeof AuthenticatedCasasdeapostasRoute
+  '/dashboard': typeof AuthenticatedDashboardRoute
+  '/financeiro': typeof AuthenticatedFinanceiroRoute
+  '/relatorios': typeof AuthenticatedRelatoriosRoute
+  '/tipsters': typeof AuthenticatedTipstersRoute
+  '/tutoriais': typeof AuthenticatedTutoriaisRoute
+  '/api/bets/scan': typeof ApiBetsScanRoute
+  '/api/telegram/reconnect': typeof ApiTelegramReconnectRoute
+  '/api/public/telegram/webhook': typeof ApiPublicTelegramWebhookRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
   '/': typeof IndexRoute
+  '/_authenticated': typeof AuthenticatedRouteRouteWithChildren
+  '/auth': typeof AuthRoute
+  '/_authenticated/analise': typeof AuthenticatedAnaliseRoute
+  '/_authenticated/apostas': typeof AuthenticatedApostasRoute
+  '/_authenticated/bancas': typeof AuthenticatedBancasRoute
+  '/_authenticated/cadastros': typeof AuthenticatedCadastrosRoute
+  '/_authenticated/casasdeapostas': typeof AuthenticatedCasasdeapostasRoute
+  '/_authenticated/dashboard': typeof AuthenticatedDashboardRoute
+  '/_authenticated/financeiro': typeof AuthenticatedFinanceiroRoute
+  '/_authenticated/relatorios': typeof AuthenticatedRelatoriosRoute
+  '/_authenticated/tipsters': typeof AuthenticatedTipstersRoute
+  '/_authenticated/tutoriais': typeof AuthenticatedTutoriaisRoute
+  '/api/bets/scan': typeof ApiBetsScanRoute
+  '/api/telegram/reconnect': typeof ApiTelegramReconnectRoute
+  '/api/public/telegram/webhook': typeof ApiPublicTelegramWebhookRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
-  fullPaths: '/'
+  fullPaths:
+    | '/'
+    | '/auth'
+    | '/analise'
+    | '/apostas'
+    | '/bancas'
+    | '/cadastros'
+    | '/casasdeapostas'
+    | '/dashboard'
+    | '/financeiro'
+    | '/relatorios'
+    | '/tipsters'
+    | '/tutoriais'
+    | '/api/bets/scan'
+    | '/api/telegram/reconnect'
+    | '/api/public/telegram/webhook'
   fileRoutesByTo: FileRoutesByTo
-  to: '/'
-  id: '__root__' | '/'
+  to:
+    | '/'
+    | '/auth'
+    | '/analise'
+    | '/apostas'
+    | '/bancas'
+    | '/cadastros'
+    | '/casasdeapostas'
+    | '/dashboard'
+    | '/financeiro'
+    | '/relatorios'
+    | '/tipsters'
+    | '/tutoriais'
+    | '/api/bets/scan'
+    | '/api/telegram/reconnect'
+    | '/api/public/telegram/webhook'
+  id:
+    | '__root__'
+    | '/'
+    | '/_authenticated'
+    | '/auth'
+    | '/_authenticated/analise'
+    | '/_authenticated/apostas'
+    | '/_authenticated/bancas'
+    | '/_authenticated/cadastros'
+    | '/_authenticated/casasdeapostas'
+    | '/_authenticated/dashboard'
+    | '/_authenticated/financeiro'
+    | '/_authenticated/relatorios'
+    | '/_authenticated/tipsters'
+    | '/_authenticated/tutoriais'
+    | '/api/bets/scan'
+    | '/api/telegram/reconnect'
+    | '/api/public/telegram/webhook'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
   IndexRoute: typeof IndexRoute
+  AuthenticatedRouteRoute: typeof AuthenticatedRouteRouteWithChildren
+  AuthRoute: typeof AuthRoute
+  ApiBetsScanRoute: typeof ApiBetsScanRoute
+  ApiTelegramReconnectRoute: typeof ApiTelegramReconnectRoute
+  ApiPublicTelegramWebhookRoute: typeof ApiPublicTelegramWebhookRoute
 }
 
 declare module '@tanstack/react-router' {
@@ -48,11 +234,150 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof IndexRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/_authenticated': {
+      id: '/_authenticated'
+      path: ''
+      fullPath: '/'
+      preLoaderRoute: typeof AuthenticatedRouteRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/auth': {
+      id: '/auth'
+      path: '/auth'
+      fullPath: '/auth'
+      preLoaderRoute: typeof AuthRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/_authenticated/analise': {
+      id: '/_authenticated/analise'
+      path: '/analise'
+      fullPath: '/analise'
+      preLoaderRoute: typeof AuthenticatedAnaliseRouteImport
+      parentRoute: typeof AuthenticatedRouteRoute
+    }
+    '/_authenticated/apostas': {
+      id: '/_authenticated/apostas'
+      path: '/apostas'
+      fullPath: '/apostas'
+      preLoaderRoute: typeof AuthenticatedApostasRouteImport
+      parentRoute: typeof AuthenticatedRouteRoute
+    }
+    '/_authenticated/bancas': {
+      id: '/_authenticated/bancas'
+      path: '/bancas'
+      fullPath: '/bancas'
+      preLoaderRoute: typeof AuthenticatedBancasRouteImport
+      parentRoute: typeof AuthenticatedRouteRoute
+    }
+    '/_authenticated/cadastros': {
+      id: '/_authenticated/cadastros'
+      path: '/cadastros'
+      fullPath: '/cadastros'
+      preLoaderRoute: typeof AuthenticatedCadastrosRouteImport
+      parentRoute: typeof AuthenticatedRouteRoute
+    }
+    '/_authenticated/casasdeapostas': {
+      id: '/_authenticated/casasdeapostas'
+      path: '/casasdeapostas'
+      fullPath: '/casasdeapostas'
+      preLoaderRoute: typeof AuthenticatedCasasdeapostasRouteImport
+      parentRoute: typeof AuthenticatedRouteRoute
+    }
+    '/_authenticated/dashboard': {
+      id: '/_authenticated/dashboard'
+      path: '/dashboard'
+      fullPath: '/dashboard'
+      preLoaderRoute: typeof AuthenticatedDashboardRouteImport
+      parentRoute: typeof AuthenticatedRouteRoute
+    }
+    '/_authenticated/financeiro': {
+      id: '/_authenticated/financeiro'
+      path: '/financeiro'
+      fullPath: '/financeiro'
+      preLoaderRoute: typeof AuthenticatedFinanceiroRouteImport
+      parentRoute: typeof AuthenticatedRouteRoute
+    }
+    '/_authenticated/relatorios': {
+      id: '/_authenticated/relatorios'
+      path: '/relatorios'
+      fullPath: '/relatorios'
+      preLoaderRoute: typeof AuthenticatedRelatoriosRouteImport
+      parentRoute: typeof AuthenticatedRouteRoute
+    }
+    '/_authenticated/tipsters': {
+      id: '/_authenticated/tipsters'
+      path: '/tipsters'
+      fullPath: '/tipsters'
+      preLoaderRoute: typeof AuthenticatedTipstersRouteImport
+      parentRoute: typeof AuthenticatedRouteRoute
+    }
+    '/_authenticated/tutoriais': {
+      id: '/_authenticated/tutoriais'
+      path: '/tutoriais'
+      fullPath: '/tutoriais'
+      preLoaderRoute: typeof AuthenticatedTutoriaisRouteImport
+      parentRoute: typeof AuthenticatedRouteRoute
+    }
+    '/api/bets/scan': {
+      id: '/api/bets/scan'
+      path: '/api/bets/scan'
+      fullPath: '/api/bets/scan'
+      preLoaderRoute: typeof ApiBetsScanRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/telegram/reconnect': {
+      id: '/api/telegram/reconnect'
+      path: '/api/telegram/reconnect'
+      fullPath: '/api/telegram/reconnect'
+      preLoaderRoute: typeof ApiTelegramReconnectRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/public/telegram/webhook': {
+      id: '/api/public/telegram/webhook'
+      path: '/api/public/telegram/webhook'
+      fullPath: '/api/public/telegram/webhook'
+      preLoaderRoute: typeof ApiPublicTelegramWebhookRouteImport
+      parentRoute: typeof rootRouteImport
+    }
   }
 }
 
+interface AuthenticatedRouteRouteChildren {
+  AuthenticatedAnaliseRoute: typeof AuthenticatedAnaliseRoute
+  AuthenticatedApostasRoute: typeof AuthenticatedApostasRoute
+  AuthenticatedBancasRoute: typeof AuthenticatedBancasRoute
+  AuthenticatedCadastrosRoute: typeof AuthenticatedCadastrosRoute
+  AuthenticatedCasasdeapostasRoute: typeof AuthenticatedCasasdeapostasRoute
+  AuthenticatedDashboardRoute: typeof AuthenticatedDashboardRoute
+  AuthenticatedFinanceiroRoute: typeof AuthenticatedFinanceiroRoute
+  AuthenticatedRelatoriosRoute: typeof AuthenticatedRelatoriosRoute
+  AuthenticatedTipstersRoute: typeof AuthenticatedTipstersRoute
+  AuthenticatedTutoriaisRoute: typeof AuthenticatedTutoriaisRoute
+}
+
+const AuthenticatedRouteRouteChildren: AuthenticatedRouteRouteChildren = {
+  AuthenticatedAnaliseRoute: AuthenticatedAnaliseRoute,
+  AuthenticatedApostasRoute: AuthenticatedApostasRoute,
+  AuthenticatedBancasRoute: AuthenticatedBancasRoute,
+  AuthenticatedCadastrosRoute: AuthenticatedCadastrosRoute,
+  AuthenticatedCasasdeapostasRoute: AuthenticatedCasasdeapostasRoute,
+  AuthenticatedDashboardRoute: AuthenticatedDashboardRoute,
+  AuthenticatedFinanceiroRoute: AuthenticatedFinanceiroRoute,
+  AuthenticatedRelatoriosRoute: AuthenticatedRelatoriosRoute,
+  AuthenticatedTipstersRoute: AuthenticatedTipstersRoute,
+  AuthenticatedTutoriaisRoute: AuthenticatedTutoriaisRoute,
+}
+
+const AuthenticatedRouteRouteWithChildren =
+  AuthenticatedRouteRoute._addFileChildren(AuthenticatedRouteRouteChildren)
+
 const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
+  AuthenticatedRouteRoute: AuthenticatedRouteRouteWithChildren,
+  AuthRoute: AuthRoute,
+  ApiBetsScanRoute: ApiBetsScanRoute,
+  ApiTelegramReconnectRoute: ApiTelegramReconnectRoute,
+  ApiPublicTelegramWebhookRoute: ApiPublicTelegramWebhookRoute,
 }
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)
