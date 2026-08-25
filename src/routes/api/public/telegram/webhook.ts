@@ -116,12 +116,34 @@ t: joão</pre>
 
 ⚠️ Banca só funciona com prefixo (<code>b:</code> ou <code>banca:</code>) — sem ele, o nome vira tipster.
 
+━━━ 2) Revisão antes de salvar ━━━
+
+Quando a leitura ficar com baixa confiança, ou parecer repetida, eu mostro um resumo com os botões <b>✅ Confirmar</b>, <b>✏️ Editar</b> e <b>🚫 Cancelar</b>. Na edição você escolhe o campo e me manda só o novo valor.
+
+Quer revisar <i>sempre</i> antes de salvar? Use /confirmacao.
+
+━━━ 3) Relatórios rápidos ━━━
+/resumo — resultado do mês, ROI e sequência
+/hoje — apostas de hoje
+/semana — resultado dos últimos 7 dias
+/banca — saldo por casa e banca total
+/tipster NOME — desempenho de um tipster
+/casa NOME — desempenho de uma casa
+/risco — limites e alertas de gestão
+
+━━━ 4) Alertas e lembretes ━━━
+/lembretes — lembrete de pendentes e resumo diário
+/limite stake 100 — ajusta limites (stake, perda, casa, reds, abertas)
+/silenciar 12 — pausa alertas por algumas horas
+
 Outros comandos:
-/fila — prints na fila de processamento
-/hoje — todas as apostas registradas hoje
+/fila — prints na fila, com cancelamento em massa
+/cancelarfila — cancela o que ainda não foi processado
+/revisar — reenvia as leituras aguardando revisão
 /pendentes — todas as apostas pendentes, com botões de status
 /config — ligar/desligar a detecção da casa pela foto
 /ultimas — últimas apostas com botões de resultado
+/cancelar — encerra uma edição em andamento
 /status — ver vinculação
 /vincular CODIGO — vincular este chat (código na página Cadastros do site)
 /limparapostas — apaga TODAS as apostas da sua planilha`;
