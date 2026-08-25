@@ -343,9 +343,9 @@ function BetsPage() {
 
   // Sugestão: Pendente + Hoje/Amanhã já vem agrupado (o usuário pode desligar).
   const suggestsGrouping =
-    status === "pendente" && (dateFilter === "today" || dateFilter === "tomorrow");
+    status === "pendente" && (period === "today" || period === "tomorrow");
   // Ao mudar os filtros, a preferência manual do usuário é reavaliada.
-  const filterSignature = `${status}|${dateFilter}`;
+  const filterSignature = `${status}|${period}`;
   const lastSignature = useRef(filterSignature);
   useEffect(() => {
     if (lastSignature.current !== filterSignature) {
