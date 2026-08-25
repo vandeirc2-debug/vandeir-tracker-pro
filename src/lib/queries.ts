@@ -91,25 +91,43 @@ export function useLookup(table: LookupTable) {
   });
 }
 
+/** Busca cadastro equivalente (mesma chave normalizada) do usuário. */
+async function findEquivalentRow(table: LookupTable, userId: string, name: string) {
+  const { data, error } = await supabase
+    .from(table)
+    .select("id, name")
+    .eq("user_id", userId);
+  if (error) throw error;
+  const key = normalizeName(name);
+  return ((data ?? []) as NamedRow[]).find((row) => normalizeName(row.name) === key);
+}
+
 export function useSaveLookup(table: LookupTable) {
   const { user } = useAuth();
   const qc = useQueryClient();
   return useMutation({
     mutationFn: async (values: { id?: string; name: string; notes?: string | null }) => {
+      const clean = values.name.trim();
+      if (!clean) throw new Error("Informe um nome.");
+      const equivalent = await findEquivalentRow(table, user!.id, clean);
+      if (equivalent && equivalent.id !== values.id) {
+        throw new Error(`Já existe um cadastro equivalente: "${equivalent.name}".`);
+      }
       const extra = table === "tipsters" ? { notes: values.notes ?? null } : {};
       if (values.id) {
         const { error } = await supabase
           .from(table)
           // eslint-disable-next-line @typescript-eslint/no-explicit-any
-          .update({ name: values.name, ...extra } as any)
+          .update({ name: clean, ...extra } as any)
           .eq("id", values.id);
         if (error) throw error;
         return;
       }
 
       const { error } = await supabase.from(table).insert({
-        name: values.name,
+        name: clean,
         user_id: user!.id,
+
         ...extra,
         // eslint-disable-next-line @typescript-eslint/no-explicit-any
       } as any);
