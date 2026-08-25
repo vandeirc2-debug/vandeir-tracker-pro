@@ -1174,6 +1174,7 @@ export async function handlePhoto(
   fileId: string,
   caption: string | undefined,
   referenceDate: string,
+  fileUniqueId?: string | null,
 ) {
   // Lock mechanism: ignore duplicates within 30 seconds
   const { data: recentJob } = await admin
@@ -1194,6 +1195,7 @@ export async function handlePhoto(
       user_id: userId,
       chat_id: chatId,
       file_id: fileId,
+      file_unique_id: fileUniqueId ?? null,
       caption: caption ?? null,
       status: "processing",
     })
