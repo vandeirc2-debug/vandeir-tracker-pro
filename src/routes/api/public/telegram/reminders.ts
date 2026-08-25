@@ -13,8 +13,10 @@ export const Route = createFileRoute("/api/public/telegram/reminders")({
     handlers: {
       POST: async ({ request }) => {
         const apikey = request.headers.get("apikey") ?? "";
-        const expected = process.env["SUPABASE_ANON_KEY"] ?? process.env["SUPABASE_PUBLISHABLE_KEY"] ?? "";
-        if (!expected || apikey !== expected) {
+        const accepted = [process.env["SUPABASE_ANON_KEY"], process.env["SUPABASE_PUBLISHABLE_KEY"]].filter(
+          (value): value is string => !!value && value.length > 10,
+        );
+        if (!accepted.includes(apikey)) {
           return new Response("unauthorized", { status: 401 });
         }
 
