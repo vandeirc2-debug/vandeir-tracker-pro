@@ -148,12 +148,13 @@ async function resolveLookup(
 ): Promise<string | null> {
   const clean = name?.trim();
   if (!clean) return null;
-  const { data: existing } = await admin
+  // Evita duplicidade: compara pela chave normalizada (sem acento/plural/pontuação).
+  const key = normalizeName(clean);
+  const { data: candidates } = await admin
     .from(table)
-    .select("id")
-    .eq("user_id", userId)
-    .ilike("name", clean)
-    .maybeSingle();
+    .select("id, name")
+    .eq("user_id", userId);
+  const existing = (candidates ?? []).find((row) => normalizeName(row.name) === key);
   if (existing?.id) return existing.id;
   const { data: created, error } = await admin
     .from(table)
