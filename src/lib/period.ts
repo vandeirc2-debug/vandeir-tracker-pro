@@ -22,10 +22,11 @@ export function spToday(): string {
   return spDate(0);
 }
 
-export type PeriodKey = "today" | "yesterday" | "7" | "30" | "90" | "month" | "lastmonth" | "year" | "all";
+export type PeriodKey = "today" | "tomorrow" | "yesterday" | "7" | "30" | "90" | "month" | "lastmonth" | "year" | "all";
 
 export const PERIOD_OPTIONS: { value: PeriodKey; label: string }[] = [
   { value: "today", label: "Hoje" },
+  { value: "tomorrow", label: "Amanhã" },
   { value: "yesterday", label: "Ontem" },
   { value: "7", label: "Últimos 7 dias" },
   { value: "30", label: "Últimos 30 dias" },
@@ -44,6 +45,10 @@ export function periodRange(period: PeriodKey): DateRange {
   switch (period) {
     case "today":
       return { start: today, end: today };
+    case "tomorrow": {
+      const t = spDate(1);
+      return { start: t, end: t };
+    }
     case "yesterday": {
       const y = spDate(-1);
       return { start: y, end: y };
