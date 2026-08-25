@@ -891,6 +891,17 @@ export const Route = createFileRoute("/api/public/telegram/webhook")({
         }
         // eslint-disable-next-line @typescript-eslint/no-explicit-any
         const update = (await request.json()) as any;
+        // Idempotência: se o Telegram reenviar a mesma atualização, ignoramos.
+        if (typeof update.update_id === "number") {
+          const admin = await getAdmin();
+          const { error: seenError } = await admin
+            .from("telegram_updates")
+            .insert({ update_id: update.update_id });
+          if (seenError) {
+            console.log(`[TELEGRAM] update_id ${update.update_id} já processado — ignorando.`);
+            return Response.json({ ok: true, duplicate: true });
+          }
+        }
         try {
           if (update.callback_query) {
             await handleCallback(await getAdmin(), update.callback_query);
