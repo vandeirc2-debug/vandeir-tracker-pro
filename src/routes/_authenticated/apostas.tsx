@@ -1264,20 +1264,17 @@ function BetsPage() {
                           {group.pending === 1 ? "" : "s"}
                         </span>
                       </button>
-                      <Button
-                        variant="outline"
-                        size="sm"
-                        className="border-slate-200 text-slate-700 hover:bg-white"
-                        onClick={() => {
-                          setGroupResultStatus("green");
-                          setGroupResult({
-                            name: group.name,
-                            ids: group.bets.map((bet) => bet.id),
-                          });
-                        }}
-                      >
-                        <CheckCircle2 className="mr-2 h-4 w-4" /> Marcar todas como resultado
-                      </Button>
+                      {group.pending > 0 && (
+                        <Button
+                          variant="outline"
+                          size="sm"
+                          className="border-slate-200 text-slate-700 hover:bg-white"
+                          onClick={() => openGroupResult(group.name, group.bets)}
+                        >
+                          <CheckCircle2 className="mr-2 h-4 w-4" /> Atualizar resultados de{" "}
+                          {group.pending} pendente{group.pending === 1 ? "" : "s"}
+                        </Button>
+                      )}
                     </div>
                     {!collapsed && (
                       <>
