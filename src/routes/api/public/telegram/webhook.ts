@@ -1269,62 +1269,66 @@ export async function handlePhoto(
   console.log(`[TELEGRAM] [11/12 FINAL_VALIDATION] SUCCESS`);
 
   const bookmakerName = parts.bookmaker ?? (prefs.detect_bookmaker_from_image ? parsed.bookmaker : null);
-  const bookmakerId = (await resolveLookup(admin, "bookmakers", userId, bookmakerName)) ?? prefs.last_bookmaker_id;
-  const tipsterId =
-    (await resolveLookup(admin, "tipsters", userId, parts.tipster ?? parsed.tipster)) ?? prefs.last_tipster_id;
-  const bankrollId = (await resolveLookup(admin, "bankrolls", userId, parts.bankroll)) ?? prefs.last_bankroll_id;
-  const sportId = await resolveLookup(admin, "sports", userId, selectedSport);
+  const lastNames = await lookupNames(admin, {
+    tipster_id: prefs.last_tipster_id,
+    bookmaker_id: prefs.last_bookmaker_id,
+    sport_id: null,
+    bankroll_id: prefs.last_bankroll_id,
+  });
 
-  const status = "pendente"; // Default to pending for now as requested
-  console.log(`[SUPABASE] [12/12 DATABASE_INSERT] ATTEMPTING - User ${userId}`);
-  const { data: bet, error } = await admin
-    .from("bets")
-    .insert({
-      user_id: userId,
-      bet_date: parsed.date ?? referenceDate,
-      tipster_id: tipsterId,
-      bookmaker_id: bookmakerId,
-      sport_id: sportId,
-      bankroll_id: bankrollId,
-      entry: parsed.entry,
-      market: parsed.market,
-      odd: parsed.odds,
-      stake: parsed.stake,
-      status: status as never,
-      source: "telegram",
-    })
-    .select("id, bet_date, entry, market, odd, stake, status, profit, tipster_id, bookmaker_id, sport_id, bankroll_id")
-    .single();
+  const payload: DraftPayload = {
+    date: parsed.date ?? referenceDate,
+    entry: parsed.entry,
+    market: parsed.market,
+    odd: parsed.odds,
+    stake: parsed.stake,
+    bookmaker: bookmakerName ?? lastNames.bookmaker,
+    tipster: parts.tipster ?? parsed.tipster ?? lastNames.tipster,
+    sport: selectedSport,
+    bankroll: parts.bankroll ?? lastNames.bankroll,
+  };
 
-  if (error || !bet) {
-    console.error("[SUPABASE] Erro ao inserir aposta:", error);
-    await failJob(error?.message ?? "falha ao salvar");
-    await sendMessage(chatId, "⚠️ Não consegui salvar a aposta na planilha.");
+  const confidence = draftConfidence(payload);
+  const reasons = await findDuplicateReasons(admin, userId, payload, fileUniqueId ?? null);
+  const fullPrefs = await getFullPrefs(admin, userId);
+  const needsReview = fullPrefs.require_confirmation || confidence < 0.7 || reasons.length > 0;
+
+  console.log(`[TELEGRAM] Confiança da leitura: ${confidence} · revisão: ${needsReview}`);
+
+  if (needsReview) {
+    await requestDraftReview(admin, userId, chatId, payload, {
+      jobId,
+      fileId,
+      fileUniqueId: fileUniqueId ?? null,
+      confidence,
+      reasons,
+    });
     return;
   }
-  console.log(`[SUPABASE] Aposta inserida com sucesso. ID: ${bet.id}`);
 
-  await admin
-    .from("telegram_prefs")
-    .update({
-      last_bookmaker_id: bookmakerId,
-      last_tipster_id: tipsterId,
-      last_bankroll_id: bankrollId,
+  // Confiança alta e sem duplicidade: salva direto reaproveitando o mesmo caminho.
+  const { data: draft } = await admin
+    .from("telegram_drafts")
+    .insert({
+      user_id: userId,
+      chat_id: chatId,
+      job_id: jobId,
+      file_id: fileId,
+      file_unique_id: fileUniqueId ?? null,
+      payload: payload as never,
+      confidence,
+      status: "review",
     })
-    .eq("user_id", userId);
-  if (jobId) {
-    console.log(`[SUPABASE] [12/12 DATABASE_INSERT] SUCCESS - Bet ID: ${bet.id}`);
-    await admin.from("telegram_jobs").update({ status: "done", bet_id: bet.id, error: null }).eq("id", jobId);
+    .select("id, chat_id, message_id, job_id, file_id, file_unique_id, payload, confidence, status")
+    .single();
+
+  if (!draft) {
+    await failJob("falha ao preparar o registro");
+    await sendMessage(chatId, "⚠️ Não consegui registrar a aposta agora. Use /fila para tentar novamente.");
+    return;
   }
 
-  const names = await lookupNames(admin, bet);
-  await sendMessage(
-    chatId,
-    "⚠️ <b>Aposta registrada!</b> ⚠️\n\n" +
-      betSummary(bet as never, names) +
-      (bet.status === "pendente" ? "\n\nMarque o resultado quando encerrar:" : ""),
-    keyboard(bet.id, bet.status as string),
-  );
+  await saveDraftBet(admin, { ...draft, payload } as never, { force: true });
 }
 
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
