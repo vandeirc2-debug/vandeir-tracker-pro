@@ -136,7 +136,6 @@ function BetsPage() {
   const [tipster, setTipster] = useState(ALL);
   const [sport, setSport] = useState(ALL);
   const [bookmaker, setBookmaker] = useState(ALL);
-  const [dateFilter, setDateFilter] = useState("all");
   const [period, setPeriod] = useState<PeriodKey>("all");
 
   const [startDate, setStartDate] = useState("");
@@ -149,7 +148,6 @@ function BetsPage() {
     tipster !== ALL ||
     sport !== ALL ||
     bookmaker !== ALL ||
-    dateFilter !== "all" ||
     startDate !== "" ||
     endDate !== "";
 
@@ -159,7 +157,6 @@ function BetsPage() {
     setTipster(ALL);
     setSport(ALL);
     setBookmaker(ALL);
-    setDateFilter("all");
     setPeriod("all");
     setStartDate("");
     setEndDate("");
