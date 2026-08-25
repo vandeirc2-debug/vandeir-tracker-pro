@@ -1231,7 +1231,10 @@ async function handleCallback(admin: SupabaseAdmin, callback: any) {
     }
     if (status === "ok" || status === "force") {
       await answerCallback(callback.id, "Salvando…");
-      await saveDraftBet(admin, draft, { force: status === "force", messageId });
+      await saveDraftBet(admin, draft, {
+        force: status === "force",
+        ...(messageId ? { messageId } : {}),
+      });
       return;
     }
     await answerCallback(callback.id, "Ação inválida.");
