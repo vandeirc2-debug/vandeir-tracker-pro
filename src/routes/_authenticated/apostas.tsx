@@ -587,19 +587,19 @@ function BetsPage() {
 
 
 
-  const toggleSelectAll = () => {
+  function toggleSelectAll() {
     if (selectedIds.length === paginatedBets.length) {
       setSelectedIds([]);
     } else {
       setSelectedIds(paginatedBets.map((b) => b.id));
     }
-  };
+  }
 
-  const toggleSelectOne = (id: string) => {
+  function toggleSelectOne(id: string) {
     setSelectedIds((prev) =>
       prev.includes(id) ? prev.filter((item) => item !== id) : [...prev, id],
     );
-  };
+  }
 
   async function handleMassUpdate() {
     if (selectedIds.length === 0) return;
