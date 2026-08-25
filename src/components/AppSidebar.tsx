@@ -53,12 +53,12 @@ export function AppSidebar() {
         <Link to="/dashboard" className="flex min-w-0 items-center gap-3">
           <img
             src={logoUrl}
-            alt="Vandeir Tracker"
+            alt="Vandeir Tracker Pro"
             className="h-10 w-10 shrink-0 rounded-full object-cover shadow-lg shadow-emerald-500/25"
           />
           <span className="min-w-0 group-data-[collapsible=icon]:hidden">
             <span className="block truncate font-display text-base font-bold text-slate-950 dark:text-white">
-              Vandeir Tracker{"\u2063"}
+              Vandeir Tracker Pro{"\u2063"}
             </span>
             <span className="block truncate text-[10px] font-bold tracking-[0.16em] text-emerald-600 dark:text-emerald-300">
               GESTÃO DE APOSTAS

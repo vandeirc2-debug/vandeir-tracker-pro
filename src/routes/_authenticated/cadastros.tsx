@@ -26,7 +26,7 @@ import {
 export const Route = createFileRoute("/_authenticated/cadastros")({
   head: () => ({
     meta: [
-      { title: "Perfil e Cadastros — Vandeir Tracker" },
+      { title: "Perfil e Cadastros — Vandeir Tracker Pro" },
       {
         name: "description",
         content: "Gerencie casas de apostas, esportes, banca inicial e moeda.",

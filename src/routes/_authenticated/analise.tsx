@@ -19,7 +19,7 @@ import { useBets, useLookup, useProfile } from "@/lib/queries";
 export const Route = createFileRoute("/_authenticated/analise")({
   head: () => ({
     meta: [
-      { title: "Análise Gráfica — Vandeir Tracker" },
+      { title: "Análise Gráfica — Vandeir Tracker Pro" },
       {
         name: "description",
         content: "ROI mensal, distribuição de odds e taxa de acerto por esporte das suas apostas.",

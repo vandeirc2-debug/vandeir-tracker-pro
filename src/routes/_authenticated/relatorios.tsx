@@ -25,7 +25,7 @@ import { useBets, useLookup, useProfile } from "@/lib/queries";
 export const Route = createFileRoute("/_authenticated/relatorios")({
   head: () => ({
     meta: [
-      { title: "Relatórios — Vandeir Tracker" },
+      { title: "Relatórios — Vandeir Tracker Pro" },
       {
         name: "description",
         content: "Relatórios de desempenho, lucro, ROI e resultados por origem.",

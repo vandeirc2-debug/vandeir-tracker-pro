@@ -361,7 +361,7 @@ async function handleMessage(admin: SupabaseAdmin, message: any) {
   }
 
   if (lower.startsWith("/status")) {
-    await sendMessage(chatId, "✅ Este chat está vinculado à sua conta do Vandeir Tracker.");
+    await sendMessage(chatId, "✅ Este chat está vinculado à sua conta do Vandeir Tracker Pro.");
     return;
   }
 

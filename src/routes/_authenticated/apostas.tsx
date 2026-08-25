@@ -62,7 +62,7 @@ import { useBets, useDeleteBet, useLookup, useProfile, useSaveBet } from "@/lib/
 export const Route = createFileRoute("/_authenticated/apostas")({
   head: () => ({
     meta: [
-      { title: "Apostas — Vandeir Tracker" },
+      { title: "Apostas — Vandeir Tracker Pro" },
       {
         name: "description",
         content:
