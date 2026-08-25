@@ -861,16 +861,20 @@ async function handleMessage(admin: SupabaseAdmin, message: any) {
   }
   // -----------------------------
 
-  const photos = message.photo as { file_id: string }[] | undefined;
-  const document = message.document as { file_id: string; mime_type?: string } | undefined;
-  
+  const photos = message.photo as { file_id: string; file_unique_id?: string }[] | undefined;
+  const document = message.document as { file_id: string; file_unique_id?: string; mime_type?: string } | undefined;
+
   let fileId = null;
-  
+  let fileUniqueId: string | null = null;
+
   if (photos?.length) {
-    fileId = photos[photos.length - 1]!.file_id;
+    const largest = photos[photos.length - 1]!;
+    fileId = largest.file_id;
+    fileUniqueId = largest.file_unique_id ?? null;
     console.log(`[TELEGRAM] Imagem recebida (photo). file_id: ${fileId}`);
   } else if (document?.mime_type?.startsWith("image/")) {
     fileId = document.file_id;
+    fileUniqueId = document.file_unique_id ?? null;
     console.log(`[TELEGRAM] Imagem recebida (documento). file_id: ${fileId}, mime_type: ${document.mime_type}`);
   }
 
@@ -878,7 +882,15 @@ async function handleMessage(admin: SupabaseAdmin, message: any) {
     const receivedAt = typeof message.date === "number" ? new Date(message.date * 1000) : new Date();
     console.log(`[TELEGRAM] Iniciando handlePhoto para file_id: ${fileId} às ${receivedAt.toISOString()}`);
     try {
-      await handlePhoto(admin, userId, chatId, fileId, message.caption as string | undefined, saoPauloDate(receivedAt));
+      await handlePhoto(
+        admin,
+        userId,
+        chatId,
+        fileId,
+        message.caption as string | undefined,
+        saoPauloDate(receivedAt),
+        fileUniqueId,
+      );
       console.log(`[TELEGRAM] handlePhoto concluído com sucesso para file_id: ${fileId}`);
     } catch (err: any) {
       console.error(`[TELEGRAM] Falha crítica no processamento da imagem ${fileId}:`, err);
