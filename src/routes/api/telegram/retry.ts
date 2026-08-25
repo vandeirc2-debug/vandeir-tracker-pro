@@ -42,7 +42,7 @@ export const Route = createFileRoute("/api/telegram/retry")({
           const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
           const { data: job } = await supabaseAdmin
             .from("telegram_jobs")
-            .select("id, user_id, chat_id, file_id, caption, created_at")
+            .select("id, user_id, chat_id, file_id, file_unique_id, caption, created_at, attempts")
             .eq("id", jobId)
             .eq("user_id", userId)
             .maybeSingle();
