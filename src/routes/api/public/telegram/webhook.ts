@@ -755,9 +755,27 @@ async function handleMessage(admin: SupabaseAdmin, message: any) {
       await sendMessage(chatId, "Envie assim: <code>/vincular SEUCODIGO</code>");
       return;
     }
-    const { data: link } = await admin.from("telegram_links").select("id, user_id").eq("code", code).maybeSingle();
+    const { data: link } = await admin
+      .from("telegram_links")
+      .select("id, user_id, expires_at, chat_id")
+      .eq("code", code)
+      .maybeSingle();
     if (!link) {
       await sendMessage(chatId, "Código inválido. Confira o código na página Cadastros do site.");
+      return;
+    }
+    if (link.expires_at && new Date(link.expires_at).getTime() < Date.now()) {
+      await sendMessage(
+        chatId,
+        "⏰ Este código expirou. Gere um novo na página Cadastros do site (o código vale 30 minutos).",
+      );
+      return;
+    }
+    if (link.chat_id && Number(link.chat_id) !== chatId) {
+      await sendMessage(
+        chatId,
+        "⚠️ Este código já foi usado em outro chat. Gere um novo na página Cadastros para vincular aqui.",
+      );
       return;
     }
     await admin.from("telegram_links").update({ chat_id: null }).eq("chat_id", chatId);
