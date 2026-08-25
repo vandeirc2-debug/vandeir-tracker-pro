@@ -136,6 +136,7 @@ function BetsPage() {
     setSport(ALL);
     setBookmaker(ALL);
     setDateFilter("all");
+    setPeriod("all");
     setStartDate("");
     setEndDate("");
     setPage(1);
