@@ -946,26 +946,25 @@ async function handleCallback(admin: SupabaseAdmin, callback: any) {
       return;
     }
 
-    await answerCallback(callback.id, "Siga as instruções na nova mensagem!");
+    await answerCallback(callback.id, "Escolha o campo.");
 
     const names = await lookupNames(admin, bet);
-    const formattedDate = bet.bet_date ? String(bet.bet_date).split("-").reverse().join("/") : "";
-
-    const template = [
-      `/editar ${betId}`,
-      `Entrada: ${bet.entry ?? ""}`,
-      `Mercado: ${bet.market ?? ""}`,
-      `Data: ${formattedDate}`,
-      `Esporte: ${names.sport ?? ""}`,
-      `Casa: ${names.bookmaker ?? ""}`,
-      `Tipster: ${names.tipster ?? ""}`,
-      `Odd: ${bet.odd ?? ""}`,
-      `Stake: ${bet.stake ?? ""}`,
-    ].join("\n");
+    const payload: DraftPayload = {
+      date: bet.bet_date ?? null,
+      entry: bet.entry ?? null,
+      market: bet.market ?? null,
+      odd: bet.odd != null ? Number(bet.odd) : null,
+      stake: bet.stake != null ? Number(bet.stake) : null,
+      bookmaker: names.bookmaker,
+      tipster: names.tipster,
+      sport: names.sport,
+      bankroll: names.bankroll,
+    };
 
     await sendMessage(
       chatId as number,
-      `📝 <b>Modo de Edição</b>\n\nCopie o bloco abaixo, altere apenas o que precisar e envie de volta aqui no chat:\n\n<pre>${template}</pre>\n\nO status/lucro não é editado aqui — use os botões de resultado.`,
+      `${draftText(payload, 1, { title: "✏️ Edição guiada — qual campo você quer alterar?" })}\n\nO status/lucro continua nos botões de resultado.`,
+      fieldsKeyboard("b", bet.id),
     );
     return;
   }
