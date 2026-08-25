@@ -226,19 +226,12 @@ function BetsPage() {
   );
 
   const filtered = useMemo(() => {
-    const todayStr = getLocalDateString(0);
-    const yesterdayStr = getLocalDateString(-1);
-    const tomorrowStr = getLocalDateString(1);
-
     return bets.filter((bet) => {
       if (status !== ALL && bet.status !== status) return false;
       if (tipster !== ALL && bet.tipster_id !== tipster) return false;
       if (sport !== ALL && bet.sport_id !== sport) return false;
       if (bookmaker !== ALL && bet.bookmaker_id !== bookmaker) return false;
 
-      if (dateFilter === "today" && bet.bet_date !== todayStr) return false;
-      if (dateFilter === "yesterday" && bet.bet_date !== yesterdayStr) return false;
-      if (dateFilter === "tomorrow" && bet.bet_date !== tomorrowStr) return false;
       if (period !== "all" && !inRange(bet.bet_date, periodRange(period))) return false;
 
       if (startDate && bet.bet_date < startDate) return false;
@@ -262,7 +255,7 @@ function BetsPage() {
       }
       return true;
     });
-  }, [bets, status, tipster, sport, bookmaker, search, dateFilter, period, startDate, endDate, tipsters, sports, bookmakers]);
+  }, [bets, status, tipster, sport, bookmaker, search, period, startDate, endDate, tipsters, sports, bookmakers]);
 
   // Possíveis duplicidades: mesma data, entrada, odd e stake.
   const duplicateIds = useMemo(() => {
