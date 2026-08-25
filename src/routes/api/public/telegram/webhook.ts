@@ -11,6 +11,29 @@ import {
   safeEqual,
   sendMessage,
 } from "@/lib/telegram.server";
+import {
+  DRAFT_FIELDS,
+  draftConfidence,
+  draftKeyboard,
+  draftText,
+  fieldsKeyboard,
+  findDuplicateReasons,
+  parseFieldValue,
+  type DraftField,
+  type DraftPayload,
+} from "@/lib/telegram-drafts.server";
+import {
+  alertsMuted,
+  evaluateRisk,
+  reportBanca,
+  reportCasa,
+  reportHoje,
+  reportResumo,
+  reportRisco,
+  reportSemana,
+  reportTipster,
+  money,
+} from "@/lib/telegram-reports.server";
 
 type SupabaseAdmin = Awaited<typeof import("@/integrations/supabase/client.server")>["supabaseAdmin"];
 
