@@ -4,7 +4,7 @@ import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { useTelegramActions, useTelegramLink, useTelegramWebhookReconnect } from "@/lib/queries";
 
-export const TELEGRAM_BOT = "vandeirtrack_bot";
+export const TELEGRAM_BOT = "Nougat32_3_bot";
 
 export function TelegramCard() {
   const { data: link, isLoading } = useTelegramLink();
