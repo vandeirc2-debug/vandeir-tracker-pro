@@ -1,26 +1,40 @@
 import { useEffect, useState } from "react";
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
-import { Check, ChevronRight, ShieldCheck } from "lucide-react";
+import { ArrowRight, ShieldCheck } from "lucide-react";
 import { toast } from "sonner";
 import { supabase } from "@/integrations/supabase/client";
 import { lovable } from "@/integrations/lovable/index";
 import { Button } from "@/components/ui/button";
-import { Card, CardContent } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import { Checkbox } from "@/components/ui/checkbox";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { useAuth } from "@/lib/auth";
 import { ThemeToggle } from "@/lib/theme";
+import vtLogo from "@/assets/vt-logo.jpg.asset.json";
 
 export const Route = createFileRoute("/auth")({
   head: () => ({
     meta: [
       { title: "Entrar — Vandeir Tracker" },
-      { name: "description", content: "Acesse o Vandeir Tracker para acompanhar suas apostas." },
+      {
+        name: "description",
+        content:
+          "Acesse o Vandeir Tracker para centralizar apostas, acompanhar sua banca e analisar resultados.",
+      },
+      { property: "og:title", content: "Entrar — Vandeir Tracker" },
+      {
+        property: "og:description",
+        content: "Painel de gestão de apostas: banca, resultados e análises em um só lugar.",
+      },
+      { property: "og:type", content: "website" },
+      { name: "twitter:card", content: "summary_large_image" },
     ],
   }),
   component: AuthPage,
 });
+
+const bars = [28, 42, 34, 56, 48, 64, 52, 78, 70, 92];
 
 function AuthPage() {
   const navigate = useNavigate();
@@ -28,6 +42,7 @@ function AuthPage() {
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [name, setName] = useState("");
+  const [keepSigned, setKeepSigned] = useState(true);
   const [busy, setBusy] = useState(false);
 
   useEffect(() => {
@@ -75,6 +90,18 @@ function AuthPage() {
     }
   }
 
+  async function forgotPassword() {
+    if (!email) {
+      toast.error("Informe seu e-mail para receber o link de redefinição.");
+      return;
+    }
+    const { error } = await supabase.auth.resetPasswordForEmail(email, {
+      redirectTo: `${window.location.origin}/auth`,
+    });
+    if (error) toast.error(error.message);
+    else toast.success("Enviamos um link de redefinição para o seu e-mail.");
+  }
+
   async function google() {
     const result = await lovable.auth.signInWithOAuth("google", {
       redirect_uri: window.location.origin,
@@ -84,221 +111,283 @@ function AuthPage() {
   }
 
   return (
-    <main className="relative min-h-screen overflow-hidden bg-[#f5f9f6] text-[#062d20] dark:bg-[#001b13] dark:text-white">
-      <ThemeToggle className="absolute right-5 top-5 z-20 rounded-full border-emerald-500 bg-white dark:bg-[#03271c]" />
-      <div className="absolute inset-y-0 left-0 hidden w-[68%] bg-[radial-gradient(circle_at_15%_55%,rgba(0,225,128,.28),transparent_24rem),radial-gradient(circle_at_76%_35%,rgba(177,244,0,.22),transparent_20rem),linear-gradient(120deg,#032d20_0%,#075332_47%,#093923_100%)] lg:block" />
-      <div className="absolute -left-24 bottom-[-12rem] hidden h-[38rem] w-[38rem] rounded-full border border-emerald-200/20 lg:block" />
-      <div className="relative mx-auto grid min-h-screen max-w-[1560px] lg:grid-cols-[minmax(0,1fr)_440px]">
-        <section className="relative hidden flex-col justify-between px-14 py-16 text-white lg:flex xl:px-28">
-          <Link to="/" className="flex items-center gap-3 self-start">
-            <span className="grid h-12 w-12 place-items-center rounded-xl bg-gradient-to-br from-emerald-300 to-lime-300 font-bold text-emerald-950 shadow-xl shadow-black/20">
-              KT
-            </span>
-            <span>
-              <strong className="block text-lg tracking-tight">Vandeir Tracker{"\u2063"}</strong>
-              <span className="text-[10px] font-extrabold tracking-[0.18em] text-emerald-300">
-                GESTÃO DE APOSTAS
-              </span>
-            </span>
-          </Link>
-          <div className="max-w-xl pb-8">
-            <p className="text-[11px] font-extrabold tracking-[0.16em] text-emerald-300">
-              ÁREA EXCLUSIVA
+    <main className="min-h-screen w-full bg-slate-100 dark:bg-[#070b14]">
+      <div className="mx-auto grid min-h-screen w-full max-w-[1600px] lg:grid-cols-[58%_minmax(0,1fr)]">
+        {/* Coluna esportiva */}
+        <section className="relative hidden flex-col justify-between overflow-hidden bg-[#081228] px-14 py-14 text-white lg:flex xl:px-20">
+          <div className="pointer-events-none absolute inset-0 bg-[linear-gradient(120deg,#081228_0%,#0b2340_55%,#06251d_100%)]" />
+          <div className="pointer-events-none absolute inset-0 bg-[radial-gradient(circle_at_78%_18%,rgba(16,185,129,.22),transparent_26rem),radial-gradient(circle_at_12%_78%,rgba(37,99,235,.24),transparent_24rem)]" />
+          <div className="pointer-events-none absolute inset-0 opacity-[0.14] [background-image:linear-gradient(rgba(255,255,255,.35)_1px,transparent_1px),linear-gradient(90deg,rgba(255,255,255,.35)_1px,transparent_1px)] [background-size:56px_56px]" />
+
+          <div className="relative flex items-center gap-3">
+            <img
+              src={vtLogo.url}
+              alt="Vandeir Tracker"
+              className="h-12 w-12 shrink-0 rounded-full object-cover ring-1 ring-white/25"
+            />
+            <span className="text-xl font-bold tracking-tight">Vandeir Tracker</span>
+          </div>
+
+          <div className="relative max-w-xl">
+            <p className="text-[11px] font-extrabold tracking-[0.2em] text-emerald-300">
+              GESTÃO INTELIGENTE DE APOSTAS
             </p>
-            <h1 className="mt-4 text-6xl font-extrabold leading-[0.98] tracking-[-0.055em] xl:text-7xl">
-              SEU
+            <h1 className="mt-5 text-5xl font-extrabold leading-[1.02] tracking-[-0.04em] xl:text-6xl">
+              Todo palpite
               <br />
-              DESEMPENHO.
+              merece uma
               <br />
-              <span className="bg-gradient-to-r from-emerald-300 via-lime-300 to-lime-100 bg-clip-text text-transparent">
-                SEU CONTROLE.
-              </span>
+              <span className="text-emerald-400">estratégia.</span>
             </h1>
-            <p className="mt-6 max-w-md text-sm leading-6 text-emerald-50/85">
-              Acompanhe cada decisão, organize seu saldo e transforme o seu histórico em análises
-              claras.
+            <p className="mt-6 max-w-md text-base leading-7 text-slate-300">
+              Centralize apostas, acompanhe sua banca e transforme cada resultado em decisões
+              melhores.
             </p>
-            <div className="mt-7 flex flex-wrap gap-2">
-              {["Gestão de apostas", "Automação inteligente", "Análises completas"].map((item) => (
-                <span
-                  key={item}
-                  className="rounded-full border border-emerald-100/30 bg-emerald-950/25 px-4 py-2 text-xs font-semibold backdrop-blur"
-                >
-                  {item}
+          </div>
+
+          <div className="relative grid gap-4 sm:grid-cols-2">
+            <div className="rounded-2xl border border-white/10 bg-white/[0.06] p-5 backdrop-blur-md">
+              <div className="flex items-center justify-between text-[10px] font-extrabold tracking-[0.14em] text-slate-300">
+                <span>JOGO EM ANÁLISE</span>
+                <span className="flex items-center gap-1.5 text-emerald-300">
+                  <span className="h-1.5 w-1.5 rounded-full bg-emerald-400" /> AO VIVO
                 </span>
-              ))}
+              </div>
+              <p className="mt-4 text-lg font-bold">
+                Flamengo <span className="text-emerald-300">1</span> —{" "}
+                <span className="text-emerald-300">0</span> Palmeiras
+              </p>
+              <div className="mt-4 grid grid-cols-3 gap-2 text-center">
+                {[
+                  ["Casa", "1.84"],
+                  ["Empate", "3.40"],
+                  ["Fora", "4.10"],
+                ].map(([label, odd]) => (
+                  <div key={label} className="rounded-xl bg-white/[0.07] px-2 py-2">
+                    <p className="text-[10px] text-slate-300">{label}</p>
+                    <p className="text-sm font-bold">{odd}</p>
+                  </div>
+                ))}
+              </div>
+            </div>
+
+            <div className="rounded-2xl border border-white/10 bg-white/[0.06] p-5 backdrop-blur-md">
+              <p className="text-[10px] font-extrabold tracking-[0.14em] text-slate-300">
+                RESULTADO MENSAL
+              </p>
+              <p className="mt-2 text-2xl font-extrabold text-emerald-300">+ R$ 1.248</p>
+              <div className="mt-5 flex h-24 items-end gap-1.5">
+                {bars.map((height, index) => (
+                  <span
+                    key={index}
+                    style={{ height: `${height}%` }}
+                    className="flex-1 rounded-t bg-gradient-to-t from-emerald-500/40 to-emerald-300"
+                  />
+                ))}
+              </div>
             </div>
           </div>
         </section>
 
-        <section className="flex items-center justify-center px-5 py-12 sm:px-8 lg:px-0">
-          <div className="w-full max-w-[352px] space-y-3">
-            <div className="mb-7 flex items-center gap-3 lg:hidden">
-              <span className="grid h-10 w-10 place-items-center rounded-xl bg-gradient-to-br from-emerald-400 to-lime-300 font-bold text-emerald-950">
-                KT
-              </span>
-              <span>
-                <strong className="block">Vandeir Tracker{"\u2063"}</strong>
-                <span className="text-[10px] font-extrabold tracking-[0.16em] text-emerald-700 dark:text-emerald-300">
-                  GESTÃO DE APOSTAS
-                </span>
+        {/* Coluna do formulário */}
+        <section className="relative flex items-center justify-center bg-white px-5 py-12 sm:px-10 dark:bg-[#0d1220]">
+          <ThemeToggle className="absolute right-5 top-5 z-20 rounded-full" />
+          <div className="w-full max-w-[400px]">
+            <div className="mb-8 flex items-center gap-3 lg:hidden">
+              <img
+                src={vtLogo.url}
+                alt="Vandeir Tracker"
+                className="h-11 w-11 shrink-0 rounded-full object-cover"
+              />
+              <span className="text-lg font-bold tracking-tight text-slate-900 dark:text-white">
+                Vandeir Tracker
               </span>
             </div>
-            <Card className="kt-card border bg-white/95 shadow-2xl shadow-emerald-950/10 dark:bg-[#03271c]/95">
-              <CardContent className="p-6">
-                <Tabs defaultValue="entrar">
-                  <TabsList className="h-auto w-full justify-start gap-5 rounded-none border-b border-emerald-900/15 bg-transparent p-0">
-                    <TabsTrigger
-                      value="entrar"
-                      className="rounded-none border-b-2 border-transparent px-2 pb-2 text-xs data-[state=active]:border-emerald-500 data-[state=active]:bg-transparent data-[state=active]:text-emerald-700 dark:data-[state=active]:text-emerald-300"
-                    >
-                      Entrar
-                    </TabsTrigger>
-                    <TabsTrigger
-                      value="criar"
-                      className="rounded-none border-b-2 border-transparent px-2 pb-2 text-xs data-[state=active]:border-emerald-500 data-[state=active]:bg-transparent data-[state=active]:text-emerald-700 dark:data-[state=active]:text-emerald-300"
-                    >
-                      Criar conta
-                    </TabsTrigger>
-                  </TabsList>
-                  <TabsContent value="entrar" className="mt-5">
-                    <p className="kt-eyebrow">Acesso seguro</p>
-                    <h2 className="mt-1 text-2xl font-bold text-slate-900">
-                      Entre no Vandeir Tracker.{"\u2063"}
-                    </h2>
-                    <form className="mt-4 space-y-3" onSubmit={signIn}>
-                      <div className="space-y-1">
-                        <Label htmlFor="email" className="kt-eyebrow">
-                          E-mail
-                        </Label>
-                        <Input
-                          id="email"
-                          type="email"
-                          required
-                          value={email}
-                          onChange={(event) => setEmail(event.target.value)}
-                          className="border-emerald-900/30 bg-emerald-50/40"
-                        />
-                      </div>
-                      <div className="space-y-1">
-                        <Label htmlFor="password" className="kt-eyebrow">
-                          Senha
-                        </Label>
-                        <Input
-                          id="password"
-                          type="password"
-                          required
-                          value={password}
-                          onChange={(event) => setPassword(event.target.value)}
-                          className="border-emerald-900/30 bg-emerald-50/40"
-                        />
-                      </div>
-                      <Button
-                        type="submit"
-                        disabled={busy}
-                        className="kt-primary mt-2 w-full font-extrabold"
-                      >
-                        Entrar <ChevronRight />
-                      </Button>
-                    </form>
-                    <div className="my-4 flex items-center gap-3 text-[10px] text-slate-400">
-                      <span className="h-px flex-1 bg-emerald-900/15" /> ou{" "}
-                      <span className="h-px flex-1 bg-emerald-900/15" />
-                    </div>
-                    <Button
-                      type="button"
-                      variant="outline"
-                      onClick={google}
-                      className="kt-outline w-full font-bold"
-                    >
-                      Continuar com Google
-                    </Button>
-                  </TabsContent>
-                  <TabsContent value="criar" className="mt-5">
-                    <p className="kt-eyebrow">Comece agora</p>
-                    <h2 className="mt-1 text-2xl font-bold text-slate-900">Crie sua conta.</h2>
-                    <form className="mt-4 space-y-3" onSubmit={signUp}>
-                      <div className="space-y-1">
-                        <Label htmlFor="name" className="kt-eyebrow">
-                          Nome
-                        </Label>
-                        <Input
-                          id="name"
-                          value={name}
-                          onChange={(event) => setName(event.target.value)}
-                          className="border-emerald-900/30 bg-emerald-50/40"
-                        />
-                      </div>
-                      <div className="space-y-1">
-                        <Label htmlFor="email-new" className="kt-eyebrow">
-                          E-mail
-                        </Label>
-                        <Input
-                          id="email-new"
-                          type="email"
-                          required
-                          value={email}
-                          onChange={(event) => setEmail(event.target.value)}
-                          className="border-emerald-900/30 bg-emerald-50/40"
-                        />
-                      </div>
-                      <div className="space-y-1">
-                        <Label htmlFor="password-new" className="kt-eyebrow">
-                          Senha
-                        </Label>
-                        <Input
-                          id="password-new"
-                          type="password"
-                          minLength={6}
-                          required
-                          value={password}
-                          onChange={(event) => setPassword(event.target.value)}
-                          className="border-emerald-900/30 bg-emerald-50/40"
-                        />
-                      </div>
-                      <Button
-                        type="submit"
-                        disabled={busy}
-                        className="kt-primary mt-2 w-full font-extrabold"
-                      >
-                        Criar conta <ChevronRight />
-                      </Button>
-                    </form>
-                  </TabsContent>
-                </Tabs>
-              </CardContent>
-            </Card>
-            <Card className="kt-gradient-panel border shadow-xl shadow-emerald-950/10">
-              <CardContent className="p-5">
-                <div className="flex items-center justify-between">
-                  <p className="text-[10px] font-extrabold tracking-[0.15em]">PLANO DISPONÍVEL</p>
-                  <span className="rounded-full bg-emerald-950/15 px-2 py-1 text-[9px] font-extrabold">
-                    ACESSO COMPLETO
-                  </span>
-                </div>
-                <h3 className="mt-3 text-xl font-extrabold leading-tight">
-                  Seu centro de controle para apostar com método.
-                </h3>
-                <p className="mt-2 text-xs leading-5">
-                  Tudo que precisa para registrar entradas, controlar saldo e analisar o seu
-                  desempenho.
+
+            <Tabs defaultValue="entrar">
+              <TabsList className="mb-7 h-auto w-full justify-start gap-6 rounded-none border-b border-slate-200 bg-transparent p-0 dark:border-white/10">
+                <TabsTrigger
+                  value="entrar"
+                  className="rounded-none border-b-2 border-transparent px-1 pb-2 text-xs font-bold data-[state=active]:border-emerald-500 data-[state=active]:bg-transparent data-[state=active]:text-emerald-600 data-[state=active]:shadow-none dark:data-[state=active]:text-emerald-300"
+                >
+                  Entrar
+                </TabsTrigger>
+                <TabsTrigger
+                  value="criar"
+                  className="rounded-none border-b-2 border-transparent px-1 pb-2 text-xs font-bold data-[state=active]:border-emerald-500 data-[state=active]:bg-transparent data-[state=active]:text-emerald-600 data-[state=active]:shadow-none dark:data-[state=active]:text-emerald-300"
+                >
+                  Criar acesso
+                </TabsTrigger>
+              </TabsList>
+
+              <TabsContent value="entrar">
+                <span className="inline-flex items-center gap-2 rounded-full bg-emerald-50 px-3 py-1.5 text-xs font-semibold text-emerald-700 dark:bg-emerald-500/10 dark:text-emerald-300">
+                  <span className="h-1.5 w-1.5 rounded-full bg-emerald-500" /> Seu painel esportivo
+                </span>
+                <h2 className="mt-5 text-3xl font-extrabold tracking-tight text-slate-900 dark:text-white">
+                  Bem-vindo de volta
+                </h2>
+                <p className="mt-2 text-sm leading-6 text-slate-500 dark:text-slate-400">
+                  Entre para acompanhar sua estratégia, banca e resultados em um só lugar.
                 </p>
-                <ul className="mt-4 space-y-1.5 text-xs font-semibold">
-                  <li className="flex gap-2">
-                    <Check className="h-4 w-4" /> Gestão de apostas e resultados
-                  </li>
-                  <li className="flex gap-2">
-                    <Check className="h-4 w-4" /> Controle financeiro por casa
-                  </li>
-                  <li className="flex gap-2">
-                    <Check className="h-4 w-4" /> Relatórios e análises completas
-                  </li>
-                </ul>
-              </CardContent>
-            </Card>
-            <p className="flex items-center justify-center gap-1 text-center text-[10px] text-slate-500">
-              <ShieldCheck className="h-3 w-3 text-emerald-600" /> Seus dados ficam protegidos na
+
+                <form className="mt-7 space-y-5" onSubmit={signIn}>
+                  <div className="space-y-2">
+                    <Label htmlFor="email" className="text-xs font-bold text-slate-700 dark:text-slate-300">
+                      E-mail
+                    </Label>
+                    <Input
+                      id="email"
+                      type="email"
+                      required
+                      placeholder="voce@email.com"
+                      value={email}
+                      onChange={(event) => setEmail(event.target.value)}
+                      className="h-12 rounded-xl border-slate-200 bg-white text-sm shadow-sm dark:border-white/10 dark:bg-white/5"
+                    />
+                  </div>
+                  <div className="space-y-2">
+                    <Label
+                      htmlFor="password"
+                      className="text-xs font-bold text-slate-700 dark:text-slate-300"
+                    >
+                      Senha
+                    </Label>
+                    <Input
+                      id="password"
+                      type="password"
+                      required
+                      placeholder="Digite sua senha"
+                      value={password}
+                      onChange={(event) => setPassword(event.target.value)}
+                      className="h-12 rounded-xl border-slate-200 bg-white text-sm shadow-sm dark:border-white/10 dark:bg-white/5"
+                    />
+                  </div>
+
+                  <div className="flex items-center justify-between gap-3">
+                    <label className="flex items-center gap-2 text-xs font-semibold text-slate-600 dark:text-slate-300">
+                      <Checkbox
+                        checked={keepSigned}
+                        onCheckedChange={(value) => setKeepSigned(value === true)}
+                        className="data-[state=checked]:border-emerald-500 data-[state=checked]:bg-emerald-500"
+                      />
+                      Manter conectado
+                    </label>
+                    <button
+                      type="button"
+                      onClick={forgotPassword}
+                      className="text-xs font-bold text-emerald-600 hover:underline dark:text-emerald-300"
+                    >
+                      Esqueci minha senha
+                    </button>
+                  </div>
+
+                  <Button
+                    type="submit"
+                    disabled={busy}
+                    className="h-12 w-full rounded-xl bg-emerald-600 text-sm font-extrabold text-white shadow-lg shadow-emerald-600/25 hover:bg-emerald-500"
+                  >
+                    {busy ? "Entrando…" : "Acessar o painel"}
+                    <ArrowRight className="ml-1 h-4 w-4" />
+                  </Button>
+                </form>
+
+                <div className="my-6 flex items-center gap-3 text-[11px] text-slate-400">
+                  <span className="h-px flex-1 bg-slate-200 dark:bg-white/10" /> ou continue com{" "}
+                  <span className="h-px flex-1 bg-slate-200 dark:bg-white/10" />
+                </div>
+                <Button
+                  type="button"
+                  variant="outline"
+                  onClick={google}
+                  className="h-12 w-full rounded-xl border-slate-200 bg-white text-sm font-bold text-slate-700 shadow-sm hover:bg-slate-50 dark:border-white/10 dark:bg-white/5 dark:text-white"
+                >
+                  Continuar com Google
+                </Button>
+
+                <p className="mt-7 text-center text-xs text-slate-500 dark:text-slate-400">
+                  Ainda não tem uma conta?{" "}
+                  <span className="font-bold text-emerald-600 dark:text-emerald-300">
+                    Criar acesso
+                  </span>{" "}
+                  na aba acima.
+                </p>
+              </TabsContent>
+
+              <TabsContent value="criar">
+                <span className="inline-flex items-center gap-2 rounded-full bg-emerald-50 px-3 py-1.5 text-xs font-semibold text-emerald-700 dark:bg-emerald-500/10 dark:text-emerald-300">
+                  <span className="h-1.5 w-1.5 rounded-full bg-emerald-500" /> Comece agora
+                </span>
+                <h2 className="mt-5 text-3xl font-extrabold tracking-tight text-slate-900 dark:text-white">
+                  Criar acesso
+                </h2>
+                <p className="mt-2 text-sm leading-6 text-slate-500 dark:text-slate-400">
+                  Crie sua conta e comece a organizar sua banca hoje.
+                </p>
+                <form className="mt-7 space-y-5" onSubmit={signUp}>
+                  <div className="space-y-2">
+                    <Label htmlFor="name" className="text-xs font-bold text-slate-700 dark:text-slate-300">
+                      Nome
+                    </Label>
+                    <Input
+                      id="name"
+                      value={name}
+                      onChange={(event) => setName(event.target.value)}
+                      className="h-12 rounded-xl border-slate-200 bg-white text-sm shadow-sm dark:border-white/10 dark:bg-white/5"
+                    />
+                  </div>
+                  <div className="space-y-2">
+                    <Label
+                      htmlFor="email-new"
+                      className="text-xs font-bold text-slate-700 dark:text-slate-300"
+                    >
+                      E-mail
+                    </Label>
+                    <Input
+                      id="email-new"
+                      type="email"
+                      required
+                      placeholder="voce@email.com"
+                      value={email}
+                      onChange={(event) => setEmail(event.target.value)}
+                      className="h-12 rounded-xl border-slate-200 bg-white text-sm shadow-sm dark:border-white/10 dark:bg-white/5"
+                    />
+                  </div>
+                  <div className="space-y-2">
+                    <Label
+                      htmlFor="password-new"
+                      className="text-xs font-bold text-slate-700 dark:text-slate-300"
+                    >
+                      Senha
+                    </Label>
+                    <Input
+                      id="password-new"
+                      type="password"
+                      minLength={6}
+                      required
+                      value={password}
+                      onChange={(event) => setPassword(event.target.value)}
+                      className="h-12 rounded-xl border-slate-200 bg-white text-sm shadow-sm dark:border-white/10 dark:bg-white/5"
+                    />
+                  </div>
+                  <Button
+                    type="submit"
+                    disabled={busy}
+                    className="h-12 w-full rounded-xl bg-emerald-600 text-sm font-extrabold text-white shadow-lg shadow-emerald-600/25 hover:bg-emerald-500"
+                  >
+                    {busy ? "Criando…" : "Criar acesso"}
+                    <ArrowRight className="ml-1 h-4 w-4" />
+                  </Button>
+                </form>
+              </TabsContent>
+            </Tabs>
+
+            <p className="mt-8 flex items-center justify-center gap-1.5 text-center text-[11px] text-slate-400">
+              <ShieldCheck className="h-3.5 w-3.5 text-emerald-500" /> Seus dados ficam protegidos na
               sua conta.
+              <Link to="/" className="ml-1 font-semibold hover:underline">
+                Início
+              </Link>
             </p>
           </div>
         </section>
