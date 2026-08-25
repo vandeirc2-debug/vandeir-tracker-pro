@@ -355,7 +355,7 @@ function ReportsPage() {
           </p>
         </div>
         <div className="flex flex-wrap gap-2">
-          <Select value={period} onValueChange={setPeriod}>
+          <Select value={period} onValueChange={(value) => setPeriod(value as PeriodKey)}>
             <SelectTrigger
               className="h-10 w-full min-w-[190px] rounded-lg border-slate-200 bg-white px-3 text-sm font-medium text-slate-700 shadow-sm transition-all hover:border-emerald-300 hover:bg-emerald-50/40 focus:ring-2 focus:ring-emerald-500/20 dark:border-emerald-800 dark:bg-[#03271c] dark:text-slate-100 dark:hover:border-emerald-500 dark:hover:bg-emerald-950/60 sm:w-[190px]"
               aria-label="Selecionar período do relatório"
