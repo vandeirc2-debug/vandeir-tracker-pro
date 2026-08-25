@@ -36,6 +36,8 @@ import {
 import { Button } from "@/components/ui/button";
 import { computeStats, formatCurrency, formatPercent } from "@/lib/bets";
 import { useBets, useLookup, useProfile } from "@/lib/queries";
+import { PERIOD_OPTIONS, filterByPeriod, spToday, type PeriodKey } from "@/lib/period";
+import { drawdown, streaks } from "@/lib/analytics";
 import { useAuth } from "@/lib/auth";
 
 export const Route = createFileRoute("/_authenticated/dashboard")({
@@ -51,12 +53,7 @@ export const Route = createFileRoute("/_authenticated/dashboard")({
   component: Dashboard,
 });
 
-const PERIODS = [
-  { value: "7", label: "Últimos 7 dias" },
-  { value: "30", label: "Últimos 30 dias" },
-  { value: "90", label: "Últimos 90 dias" },
-  { value: "all", label: "Todo o período" },
-];
+// Períodos e fuso vêm de src/lib/period.ts (America/Sao_Paulo) para todas as telas.
 
 const MONTH_NAMES = [
   "Janeiro",
@@ -74,7 +71,7 @@ const MONTH_NAMES = [
 ];
 
 function Dashboard() {
-  const [period, setPeriod] = useState("30");
+  const [period, setPeriod] = useState<PeriodKey>("30");
   const { data: bets = [], isLoading } = useBets();
   const { data: profile } = useProfile();
   const { user } = useAuth();
@@ -93,13 +90,7 @@ function Dashboard() {
     user?.email?.split("@")[0] ||
     "Apostador";
 
-  const filtered = useMemo(() => {
-    if (period === "all") return bets;
-    const limit = new Date();
-    limit.setDate(limit.getDate() - Number(period));
-    const iso = limit.toISOString().slice(0, 10);
-    return bets.filter((b) => b.bet_date >= iso);
-  }, [bets, period]);
+  const filtered = useMemo(() => filterByPeriod(bets, period), [bets, period]);
 
   const stats = useMemo(() => computeStats(filtered), [filtered]);
   const resolvedBets = stats.total - stats.pending;
@@ -153,7 +144,7 @@ function Dashboard() {
       profitMap.set(b.bet_date, current + profit);
     }
 
-    const todayStr = new Date().toISOString().slice(0, 10);
+    const todayStr = spToday();
 
     return days.map(({ dateObj, isCurrentMonth }) => {
       const isoString = `${dateObj.getFullYear()}-${String(dateObj.getMonth() + 1).padStart(2, "0")}-${String(dateObj.getDate()).padStart(2, "0")}`;
@@ -229,6 +220,40 @@ function Dashboard() {
     );
   }, [filtered, bookmakers]);
 
+  const streak = useMemo(() => streaks(filtered), [filtered]);
+  const dd = useMemo(() => drawdown(filtered), [filtered]);
+
+  const secondaryKpis = [
+    {
+      label: "Taxa de acerto",
+      value: formatPercent(stats.hitRate),
+      hint: `${stats.greens} green(s) x ${stats.reds} red(s)`,
+    },
+    {
+      label: "Sequência atual",
+      value:
+        streak.currentKind === null
+          ? "—"
+          : `${streak.current} ${streak.currentKind === "green" ? "green" : "red"}${streak.current > 1 ? "s" : ""}`,
+      hint: `Melhor: ${streak.maxGreen} green(s) · Pior: ${streak.maxRed} red(s)`,
+    },
+    {
+      label: "Drawdown máximo",
+      value: formatCurrency(-dd.maxDrawdown, currency),
+      hint:
+        dd.recoveryDays === null
+          ? dd.maxDrawdown > 0
+            ? "Ainda não recuperado"
+            : "Sem queda registrada"
+          : `Recuperado em ${dd.recoveryDays} dia(s)`,
+    },
+    {
+      label: "Apostas pendentes",
+      value: String(stats.pending),
+      hint: `Odd média ${stats.avgOdd.toFixed(2)} · stake média ${formatCurrency(stats.avgStake, currency)}`,
+    },
+  ];
+
   const pieColors = ["#10b981", "#3b82f6", "#f59e0b", "#ef4444", "#8b5cf6"];
 
   return (
@@ -246,12 +271,12 @@ function Dashboard() {
               Acompanhe desempenho, exposição e resultados das suas apostas em um só lugar.
             </p>
           </div>
-          <Select value={period} onValueChange={setPeriod}>
+          <Select value={period} onValueChange={(value) => setPeriod(value as PeriodKey)}>
             <SelectTrigger className="w-[190px] border-white/15 bg-white/10 text-sm font-semibold text-white shadow-none backdrop-blur hover:bg-white/15">
               <SelectValue />
             </SelectTrigger>
             <SelectContent className="border-slate-200 bg-white text-slate-800">
-              {PERIODS.map((p) => (
+              {PERIOD_OPTIONS.map((p) => (
                 <SelectItem
                   key={p.value}
                   value={p.value}
@@ -346,6 +371,18 @@ function Dashboard() {
             </p>
           </CardContent>
         </Card>
+      </div>
+
+      <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
+        {secondaryKpis.map((kpi) => (
+          <Card key={kpi.label} className="min-w-0 rounded-xl border border-slate-200 bg-white shadow-sm">
+            <CardContent className="pt-6">
+              <p className="text-sm font-semibold text-slate-700">{kpi.label}</p>
+              <p className="mt-3 text-2xl font-bold text-slate-900">{kpi.value}</p>
+              <p className="mt-1 text-xs text-slate-500">{kpi.hint}</p>
+            </CardContent>
+          </Card>
+        ))}
       </div>
 
       <Card className="bg-white border-slate-200 shadow-sm rounded-xl">
