@@ -65,6 +65,7 @@ export const Route = createFileRoute("/api/telegram/retry")({
             job.file_id,
             job.caption ?? undefined,
             saoPauloDate(new Date(job.created_at)),
+            job.file_unique_id ?? null,
           );
 
           return Response.json({ ok: true });
