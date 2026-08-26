@@ -319,7 +319,7 @@ function PendentesHojePage() {
           <SelectTrigger className="w-[170px]" aria-label="Filtrar por casa de aposta">
             <SelectValue />
           </SelectTrigger>
-          <SelectContent>
+          <SelectContent className="bg-white dark:bg-zinc-900">
             <SelectItem value="all">Todas as casas</SelectItem>
             {usedHouses.map((b) => (
               <SelectItem key={b.id} value={b.id}>
@@ -332,7 +332,7 @@ function PendentesHojePage() {
           <SelectTrigger className="w-[170px]" aria-label="Filtrar por esporte">
             <SelectValue />
           </SelectTrigger>
-          <SelectContent>
+          <SelectContent className="bg-white dark:bg-zinc-900">
             <SelectItem value="all">Todos os esportes</SelectItem>
             {usedSports.map((s) => (
               <SelectItem key={s.id} value={s.id}>
