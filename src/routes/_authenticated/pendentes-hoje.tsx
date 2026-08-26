@@ -449,6 +449,9 @@ function PendentesHojePage() {
                 <div className="grid gap-3 border-t border-slate-100 p-3 lg:grid-cols-2 dark:border-zinc-800">
                   {group.rows.map((bet) => {
                     const saving = savingId === bet.id;
+                    const info = multipleInfo(bet);
+                    const expanded = !!expandedSel[bet.id];
+
                     const actions = (
                       <div className="grid gap-2">
                         {RESULT_ACTIONS.map((action) => (
@@ -484,18 +487,64 @@ function PendentesHojePage() {
                               <Badge variant="outline">{nameOf(sports, bet.sport_id)}</Badge>
                             )}
                             {bet.competition && <Badge variant="outline">{bet.competition}</Badge>}
+                            {info.isMultiple && (
+                              <Badge className="border-blue-200 bg-blue-50 text-blue-700 dark:border-blue-900 dark:bg-blue-950/50 dark:text-blue-300">
+                                Múltipla · {info.count} jogos
+                              </Badge>
+                            )}
                           </div>
                           <span className="shrink-0 text-xs text-slate-400 dark:text-zinc-500">
                             {timeLabel(bet.created_at)}
                           </span>
                         </div>
 
-                        <h3 className="mt-2 font-semibold text-slate-950 dark:text-white">
-                          {bet.entry}
-                        </h3>
-                        {bet.market && (
-                          <p className="text-sm text-slate-500 dark:text-zinc-400">{bet.market}</p>
+                        {info.isMultiple ? (
+                          <div className="mt-2">
+                            <ul className="space-y-0.5">
+                              {(expanded ? info.games : info.games.slice(0, 2)).map((game, i) => (
+                                <li
+                                  key={`${bet.id}-g${i}`}
+                                  className="font-semibold text-slate-950 dark:text-white"
+                                >
+                                  {game}
+                                </li>
+                              ))}
+                            </ul>
+                            {info.marketLines.length > 0 && (
+                              <ul className="mt-1 space-y-0.5 text-sm text-slate-500 dark:text-zinc-400">
+                                {(expanded ? info.marketLines : info.marketLines.slice(0, 2)).map(
+                                  (line, i) => (
+                                    <li key={`${bet.id}-m${i}`}>{line}</li>
+                                  ),
+                                )}
+                              </ul>
+                            )}
+                            {(info.games.length > 2 || info.marketLines.length > 2) && (
+                              <button
+                                type="button"
+                                onClick={() =>
+                                  setExpandedSel((prev) => ({ ...prev, [bet.id]: !expanded }))
+                                }
+                                aria-expanded={expanded}
+                                className="mt-1 text-xs font-semibold text-blue-700 underline underline-offset-2 dark:text-blue-300"
+                              >
+                                {expanded ? "Ocultar seleções" : "Ver seleções"}
+                              </button>
+                            )}
+                          </div>
+                        ) : (
+                          <>
+                            <h3 className="mt-2 font-semibold text-slate-950 dark:text-white">
+                              {bet.entry}
+                            </h3>
+                            {bet.market && (
+                              <p className="text-sm text-slate-500 dark:text-zinc-400">
+                                {bet.market}
+                              </p>
+                            )}
+                          </>
                         )}
+
                         {nameOf(tipsters, bet.tipster_id) && (
                           <p className="mt-1 flex items-center gap-1 text-xs text-slate-400 dark:text-zinc-500">
                             <MessageSquare className="h-3 w-3" />
