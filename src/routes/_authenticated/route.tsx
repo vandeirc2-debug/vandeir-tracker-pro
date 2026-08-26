@@ -21,6 +21,10 @@ function AppLayout() {
   const { user, loading } = useAuth();
   const navigate = useNavigate();
   const [collapsed, setCollapsed] = useState(false);
+  const pathname = useRouterState({ select: (r) => r.location.pathname });
+  // Tela de revisão: o FAB global atrapalharia os cards de pendentes no mobile.
+  const hideMobileFab = pathname.startsWith("/pendentes-hoje");
+
 
   useEffect(() => {
     if (!loading && !user) navigate({ to: "/auth" });
