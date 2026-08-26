@@ -358,7 +358,7 @@ export function useTelegramWebhookReconnect() {
 }
 
 const BET_FIELDS =
-  "id, bet_date, tipster_id, bookmaker_id, sport_id, bankroll_id, competition, entry, market, odd, stake, status, profit, notes";
+  "id, bet_date, tipster_id, bookmaker_id, sport_id, bankroll_id, competition, entry, market, odd, stake, status, profit, notes, created_at";
 
 export function useBets() {
   const { user } = useAuth();
@@ -384,7 +384,7 @@ export function useBets() {
   });
 }
 
-export type BetInput = Omit<Bet, "id"> & { id?: string | undefined };
+export type BetInput = Omit<Bet, "id" | "created_at"> & { id?: string | undefined };
 
 export function useSaveBet() {
   const { user } = useAuth();

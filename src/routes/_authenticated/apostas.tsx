@@ -299,25 +299,38 @@ function BetsPage() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [bets, bookmakers]);
 
+  const isPending = (bet: Bet) => bet.status === "pendente";
+
+  const byDateDesc = (a: Bet, b: Bet) =>
+    b.bet_date.localeCompare(a.bet_date) ||
+    (b.created_at ?? b.id).localeCompare(a.created_at ?? a.id);
+
+  const byDateAsc = (a: Bet, b: Bet) =>
+    a.bet_date.localeCompare(b.bet_date) ||
+    (a.created_at ?? a.id).localeCompare(b.created_at ?? b.id);
+
   const sorted = useMemo(() => {
     const rows = [...filtered];
-    const byDate = (a: Bet, b: Bet) =>
-      a.bet_date.localeCompare(b.bet_date) || a.id.localeCompare(b.id);
     rows.sort((a, b) => {
-      if (sortBy === "date_desc") return -byDate(a, b);
-      if (sortBy === "date_asc") return byDate(a, b);
+      // 1. Pendentes sempre antes das resolvidas.
+      const pendingDiff = Number(isPending(b)) - Number(isPending(a));
+      if (pendingDiff !== 0) return pendingDiff;
+
+      // Dentro de cada bloco, aplicar o critério selecionado.
+      if (sortBy === "date_desc") return byDateDesc(a, b);
+      if (sortBy === "date_asc") return byDateAsc(a, b);
       if (sortBy === "house_az")
-        return houseOf(a).name.localeCompare(houseOf(b).name, "pt-BR") || byDate(a, b);
+        return houseOf(a).name.localeCompare(houseOf(b).name, "pt-BR") || byDateDesc(a, b);
       if (sortBy === "house_za")
-        return houseOf(b).name.localeCompare(houseOf(a).name, "pt-BR") || byDate(a, b);
-      if (sortBy === "odd_desc") return Number(b.odd) - Number(a.odd) || byDate(a, b);
-      if (sortBy === "stake_desc") return Number(b.stake) - Number(a.stake) || byDate(a, b);
+        return houseOf(b).name.localeCompare(houseOf(a).name, "pt-BR") || byDateDesc(a, b);
+      if (sortBy === "odd_desc") return Number(b.odd) - Number(a.odd) || byDateDesc(a, b);
+      if (sortBy === "stake_desc") return Number(b.stake) - Number(a.stake) || byDateDesc(a, b);
       return 0;
     });
     return rows;
   }, [filtered, sortBy, houseOf]);
 
-  // Agrupamento por casa: grupos A–Z, apostas por data mais próxima dentro do grupo.
+  // Agrupamento por casa: grupos A–Z, apostas mantendo a ordenação principal dentro do grupo.
   const groups = useMemo(() => {
     const map = new Map<string, { key: string; name: string; bets: Bet[] }>();
     for (const bet of sorted) {
@@ -329,10 +342,11 @@ function BetsPage() {
     const list = [...map.values()];
     list.sort((a, b) => a.name.localeCompare(b.name, "pt-BR"));
     for (const group of list) {
-      group.bets.sort(
-        (a, b) =>
-          a.bet_date.localeCompare(b.bet_date) || a.id.localeCompare(b.id),
-      );
+      group.bets.sort((a, b) => {
+        const pendingDiff = Number(isPending(b)) - Number(isPending(a));
+        if (pendingDiff !== 0) return pendingDiff;
+        return byDateDesc(a, b);
+      });
     }
     return list.map((group) => ({
       ...group,
