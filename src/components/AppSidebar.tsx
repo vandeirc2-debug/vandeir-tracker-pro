@@ -138,9 +138,7 @@ export function AppSidebar() {
 
       <SidebarFooter className="space-y-3 border-t border-slate-200 bg-white p-4 dark:border-zinc-800 dark:bg-[#121214]">
         <div className="flex min-w-0 items-center gap-3 px-1 group-data-[collapsible=icon]:hidden">
-          <span className="grid h-9 w-9 shrink-0 place-items-center rounded-full bg-slate-100 text-xs font-semibold text-slate-700 ring-1 ring-slate-200 dark:bg-zinc-900 dark:text-zinc-200 dark:ring-zinc-700">
-            {initial}
-          </span>
+          <UserAvatar className="h-9 w-9" />
           <span className="min-w-0 truncate">
             <span className="block truncate text-xs font-semibold text-slate-800 dark:text-zinc-100">
               {displayName}
@@ -153,13 +151,13 @@ export function AppSidebar() {
         <Button
           variant="ghost"
           size="sm"
-          className="h-10 w-full justify-start rounded-lg font-semibold text-slate-600 hover:bg-red-50 hover:text-red-600 dark:text-zinc-300 dark:hover:bg-red-500/15 dark:hover:text-red-300"
+          className="h-10 w-full justify-start rounded-lg font-semibold text-red-600 hover:bg-red-50 hover:text-red-700 dark:text-red-400 dark:hover:bg-red-500/15 dark:hover:text-red-300"
           onClick={async () => {
             await signOut();
             navigate({ to: "/" });
           }}
         >
-          <LogOut className="mr-2 h-4 w-4" />
+          <LogOut className="mr-2 h-4 w-4 text-red-600 dark:text-red-400" />
           <span className="group-data-[collapsible=icon]:hidden">Sair</span>
         </Button>
       </SidebarFooter>
