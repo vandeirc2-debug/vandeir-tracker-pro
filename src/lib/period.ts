@@ -2,21 +2,30 @@
 // Histórico, Financeiro, Análise e Relatórios.
 export const APP_TIMEZONE = "America/Sao_Paulo";
 
-const fmt = new Intl.DateTimeFormat("en-CA", {
+const fmt = new Intl.DateTimeFormat("en-US", {
   timeZone: APP_TIMEZONE,
   year: "numeric",
   month: "2-digit",
   day: "2-digit",
 });
 
+/** ISO literal (YYYY-MM-DD) do instante informado no fuso do app, sem depender da locale. */
+function isoInAppTz(base: Date): string {
+  const parts = fmt.formatToParts(base);
+  const values: Record<string, string> = {};
+  for (const part of parts) if (part.type !== "literal") values[part.type] = part.value;
+  return `${values["year"]}-${values["month"]}-${values["day"]}`;
+}
+
 /** Data ISO (YYYY-MM-DD) no fuso do app, com deslocamento opcional em dias. */
 export function spDate(offsetDays = 0, base: Date = new Date()): string {
-  const iso = fmt.format(base); // já em America/Sao_Paulo
+  const iso = isoInAppTz(base);
   if (!offsetDays) return iso;
   const [y, m, d] = iso.split("-").map(Number);
   const shifted = new Date(Date.UTC(y!, m! - 1, d! + offsetDays));
   return shifted.toISOString().slice(0, 10);
 }
+
 
 export function spToday(): string {
   return spDate(0);
