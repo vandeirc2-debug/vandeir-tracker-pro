@@ -9,6 +9,7 @@ export type LookupTable = "tipsters" | "bookmakers" | "sports" | "bankrolls";
 export type Profile = {
   id: string;
   display_name: string | null;
+  avatar_url: string | null;
   initial_bankroll: number;
   currency: string;
 };
@@ -33,7 +34,7 @@ export function useProfile() {
     queryFn: async (): Promise<Profile> => {
       const { data, error } = await supabase
         .from("profiles")
-        .select("id, display_name, initial_bankroll, currency")
+        .select("id, display_name, avatar_url, initial_bankroll, currency")
         .eq("id", user!.id)
         .maybeSingle();
       if (error) throw error;
@@ -46,7 +47,7 @@ export function useProfile() {
           id: user!.id,
           display_name: (user!.user_metadata?.["full_name"] as string) ?? user!.email,
         })
-        .select("id, display_name, initial_bankroll, currency")
+        .select("id, display_name, avatar_url, initial_bankroll, currency")
         .single();
       
       if (insertError) throw insertError;
@@ -71,6 +72,66 @@ export function useUpdateProfile() {
       if (error) throw error;
     },
     onSuccess: () => qc.invalidateQueries({ queryKey: ["profile"] }),
+  });
+}
+
+/** URL assinada da foto de perfil (bucket privado "avatars"). */
+export function useAvatarUrl(path: string | null | undefined) {
+  return useQuery({
+    queryKey: ["avatar-url", path],
+    enabled: !!path,
+    staleTime: 30 * 60 * 1000,
+    queryFn: async (): Promise<string | null> => {
+      const { data, error } = await supabase.storage
+        .from("avatars")
+        .createSignedUrl(path!, 60 * 60 * 4);
+      if (error) throw error;
+      return data?.signedUrl ?? null;
+    },
+  });
+}
+
+export function useUploadAvatar() {
+  const { user } = useAuth();
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: async (file: File) => {
+      const ext = (file.name.split(".").pop() || "jpg").toLowerCase();
+      const path = `${user!.id}/avatar-${Date.now()}.${ext}`;
+      const { error: upErr } = await supabase.storage
+        .from("avatars")
+        .upload(path, file, { upsert: true, contentType: file.type });
+      if (upErr) throw upErr;
+      const { error } = await supabase
+        .from("profiles")
+        .update({ avatar_url: path })
+        .eq("id", user!.id);
+      if (error) throw error;
+      return path;
+    },
+    onSuccess: () => {
+      qc.invalidateQueries({ queryKey: ["profile"] });
+      qc.invalidateQueries({ queryKey: ["avatar-url"] });
+    },
+  });
+}
+
+export function useRemoveAvatar() {
+  const { user } = useAuth();
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: async (path: string | null) => {
+      if (path) await supabase.storage.from("avatars").remove([path]);
+      const { error } = await supabase
+        .from("profiles")
+        .update({ avatar_url: null })
+        .eq("id", user!.id);
+      if (error) throw error;
+    },
+    onSuccess: () => {
+      qc.invalidateQueries({ queryKey: ["profile"] });
+      qc.invalidateQueries({ queryKey: ["avatar-url"] });
+    },
   });
 }
 
