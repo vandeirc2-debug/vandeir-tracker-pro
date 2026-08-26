@@ -671,8 +671,21 @@ function PendentesHojePage() {
             <AlertDialogDescription>
               {pending?.bet.entry}
               <br />
-              Lucro previsto: {previewProfit >= 0 ? "+" : "-"}
-              {formatCurrency(Math.abs(previewProfit), currency)}
+              {pending?.status === "red" || pending?.status === "meio_red"
+                ? "Prejuízo previsto: "
+                : "Lucro previsto: "}
+              <span
+                className={
+                  pending?.status === "green" || pending?.status === "meio_green"
+                    ? "font-bold text-emerald-600 dark:text-emerald-400"
+                    : pending?.status === "red" || pending?.status === "meio_red"
+                      ? "font-bold text-red-600 dark:text-red-400"
+                      : "font-bold"
+                }
+              >
+                {previewProfit >= 0 ? "+" : "-"}
+                {formatCurrency(Math.abs(previewProfit), currency)}
+              </span>
             </AlertDialogDescription>
           </AlertDialogHeader>
           <AlertDialogFooter>
