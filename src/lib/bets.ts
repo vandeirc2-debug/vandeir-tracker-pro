@@ -49,6 +49,7 @@ export type Bet = {
   status: BetStatus;
   profit: number;
   notes: string | null;
+  created_at: string;
 };
 
 export const DEFAULT_SPORTS = ["Futebol", "Basquete", "Tênis", "MMA", "E-Sports", "Vôlei"];
