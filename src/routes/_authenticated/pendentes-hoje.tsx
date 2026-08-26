@@ -177,8 +177,7 @@ function PendentesHojePage() {
   }, [filtered, bookmakers]);
 
   const usedHouses = useMemo(
-    () =>
-      bookmakers.filter((b) => todayPending.some((bet) => bet.bookmaker_id === b.id)),
+    () => bookmakers.filter((b) => todayPending.some((bet) => bet.bookmaker_id === b.id)),
     [bookmakers, todayPending],
   );
   const usedSports = useMemo(
@@ -388,11 +387,7 @@ function PendentesHojePage() {
                   <strong className="text-slate-900 dark:text-white">
                     {formatCurrency(group.exposure, currency)}
                   </strong>
-                  {open ? (
-                    <ChevronUp className="h-4 w-4" />
-                  ) : (
-                    <ChevronDown className="h-4 w-4" />
-                  )}
+                  {open ? <ChevronUp className="h-4 w-4" /> : <ChevronDown className="h-4 w-4" />}
                 </span>
               </button>
 
@@ -495,7 +490,9 @@ function PendentesHojePage() {
 
                           <div className="ml-auto flex items-center gap-2">
                             {saving && (
-                              <span className="text-xs font-semibold text-slate-500">Salvando…</span>
+                              <span className="text-xs font-semibold text-slate-500">
+                                Salvando…
+                              </span>
                             )}
                             {isMobile ? (
                               <Sheet>

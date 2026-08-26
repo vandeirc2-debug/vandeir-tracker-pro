@@ -32,9 +32,7 @@ import {
 import { useAuth } from "@/lib/auth";
 import { useBets, useLookup, useProfile } from "@/lib/queries";
 import { spToday } from "@/lib/period";
-import {
-  SidebarGroupLabel,
-} from "@/components/ui/sidebar";
+import { SidebarGroupLabel } from "@/components/ui/sidebar";
 
 const groups = [
   {
