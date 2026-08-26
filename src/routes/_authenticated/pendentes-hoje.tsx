@@ -86,12 +86,15 @@ const RESULT_ACTIONS: { status: BetStatus; label: string; tone: string }[] = [
   { status: "cashout", label: "Cashout", tone: "text-blue-700 border-blue-200 bg-blue-50" },
 ];
 
+// A ISO já vem no fuso de São Paulo (spToday). Formatamos em UTC para não
+// deslocar o dia de novo — usar timeZone de SP aqui voltaria um dia.
 const NAME_FMT = new Intl.DateTimeFormat("pt-BR", {
-  timeZone: "America/Sao_Paulo",
+  timeZone: "UTC",
   weekday: "long",
   day: "numeric",
   month: "long",
 });
+
 
 function todayLabel(iso: string) {
   const [y, m, d] = iso.split("-").map(Number);
