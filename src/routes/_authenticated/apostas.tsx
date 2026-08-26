@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState, useRef } from "react";
-import { createFileRoute } from "@tanstack/react-router";
+import { createFileRoute, useRouterState } from "@tanstack/react-router";
 import Papa from "papaparse";
 import {
   Clock,
@@ -168,15 +168,16 @@ function BetsPage() {
   const [editing, setEditing] = useState<Bet | null>(null);
 
   // "Nova Aposta" atalho global (barra lateral / mobile) abre o formulário direto.
+  const searchStr = useRouterState({ select: (state) => state.location.searchStr });
   useEffect(() => {
     if (typeof window === "undefined") return;
-    const params = new URLSearchParams(window.location.search);
+    const params = new URLSearchParams(searchStr || window.location.search);
     if (params.get("new") === "1") {
       setEditing(null);
       setOpen(true);
       window.history.replaceState(null, "", window.location.pathname);
     }
-  }, []);
+  }, [searchStr]);
 
   const [selectionMode, setSelectionMode] = useState(false);
   const [selectedIds, setSelectedIds] = useState<string[]>([]);
