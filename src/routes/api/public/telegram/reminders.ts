@@ -62,21 +62,25 @@ export const Route = createFileRoute("/api/public/telegram/reminders")({
             const dueAgain = Date.now() - lastAlert > hours * 3600 * 1000;
             if (dueAgain) {
               const cutoff = reports.addDays(today, -Math.ceil(hours / 24));
-              const { data: pending } = await supabaseAdmin
+              const { count } = await supabaseAdmin
                 .from("bets")
-                .select("id, bet_date, entry, odd, stake")
+                .select("id", { count: "exact", head: true })
                 .eq("user_id", pref.user_id)
                 .eq("status", "pendente")
-                .lte("bet_date", cutoff)
-                .order("bet_date", { ascending: true })
-                .limit(10);
-              if (pending?.length) {
-                const lines = pending.map(
-                  (bet) => `• ${reports.br(bet.bet_date)} · ${bet.entry} · odd ${Number(bet.odd).toFixed(2)} · ${reports.money(Number(bet.stake))}`,
-                );
+                .lte("bet_date", cutoff);
+              const pendingCount = count ?? 0;
+              if (pendingCount > 0) {
+                const appUrl = (
+                  process.env["APP_URL"] ?? "https://vandeir-bot-buddy.lovable.app"
+                ).replace(/\/+$/, "");
                 await sendMessage(
                   chatId,
-                  `⏳ <b>${pending.length} aposta(s) sem resultado</b>\n\n${lines.join("\n")}\n\nUse /pendentes para marcar os resultados.`,
+                  `⏳ <b>${pendingCount} aposta(s) sem resultado</b>\nAtualize os resultados pelo painel.`,
+                  {
+                    inline_keyboard: [
+                      [{ text: "Abrir pendentes de hoje", url: `${appUrl}/pendentes-hoje` }],
+                    ],
+                  },
                 );
                 await supabaseAdmin
                   .from("telegram_prefs")
@@ -85,6 +89,7 @@ export const Route = createFileRoute("/api/public/telegram/reminders")({
                 sent += 1;
               }
             }
+
           }
 
           // 3) Alertas de risco
