@@ -593,7 +593,7 @@ function PendentesHojePage() {
                             <X className="h-4 w-4" /> Red
                           </Button>
 
-                          <div className="ml-auto flex items-center gap-2">
+                          <div className="flex w-full items-center gap-2 sm:ml-auto sm:w-auto">
                             {saving && (
                               <span className="text-xs font-semibold text-slate-500">
                                 Salvando…
@@ -602,13 +602,13 @@ function PendentesHojePage() {
                             {isMobile ? (
                               <Sheet>
                                 <SheetTrigger asChild>
-                                  <Button size="sm" disabled={saving}>
+                                  <Button className="h-12 flex-1 text-base font-semibold" disabled={saving}>
                                     Resultado
                                   </Button>
                                 </SheetTrigger>
                                 <SheetContent side="bottom">
                                   <SheetHeader>
-                                    <SheetTitle>{bet.entry}</SheetTitle>
+                                    <SheetTitle className="text-left">{bet.entry}</SheetTitle>
                                   </SheetHeader>
                                   <div className="mt-4">{actions}</div>
                                 </SheetContent>
@@ -626,13 +626,14 @@ function PendentesHojePage() {
                               </Popover>
                             )}
                             <Button
-                              size="sm"
-                              variant="ghost"
+                              variant="outline"
+                              className="h-12 flex-1 font-semibold sm:h-9 sm:flex-none"
                               disabled={saving}
                               onClick={() => setEditing(bet)}
                             >
                               Editar
                             </Button>
+
                           </div>
                         </div>
                       </article>
