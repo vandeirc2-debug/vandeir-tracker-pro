@@ -124,6 +124,8 @@ function PendentesHojePage() {
   const [sport, setSport] = useState("all");
   const [closed, setClosed] = useState<Record<string, boolean>>({});
   const [editing, setEditing] = useState<Bet | null>(null);
+  const [expandedSel, setExpandedSel] = useState<Record<string, boolean>>({});
+
   const [savingId, setSavingId] = useState<string | null>(null);
   const [pending, setPending] = useState<{ bet: Bet; status: BetStatus } | null>(null);
 
