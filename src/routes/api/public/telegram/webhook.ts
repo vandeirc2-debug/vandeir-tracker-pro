@@ -124,7 +124,7 @@ Quer revisar <i>sempre</i> antes de salvar? Use /confirmacao.
 
 ━━━ 3) Relatórios rápidos ━━━
 /resumo — resultado do mês, ROI e sequência
-/hoje — apostas de hoje
+/hoje — abrir as pendentes de hoje no painel
 /semana — resultado dos últimos 7 dias
 /banca — saldo por casa e banca total
 /tipster NOME — desempenho de um tipster
