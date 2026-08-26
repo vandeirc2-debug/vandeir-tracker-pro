@@ -343,6 +343,31 @@ function PendentesHojePage() {
         </span>
       </div>
 
+      {!isLoading && !isError && groups.length > 1 && (
+        <div className="flex flex-wrap items-center gap-2">
+          <Button
+            variant="outline"
+            size="sm"
+            className="h-11 sm:h-9"
+            onClick={() => setAllGroups(false)}
+          >
+            Expandir todas
+          </Button>
+          <Button
+            variant="outline"
+            size="sm"
+            className="h-11 sm:h-9"
+            onClick={() => setAllGroups(true)}
+          >
+            Recolher todas
+          </Button>
+          <span className="text-xs text-slate-500 dark:text-zinc-400">
+            {groups.length} casa(s) com pendentes
+          </span>
+        </div>
+      )}
+
+
       {isLoading && (
         <div className="rounded-xl border border-slate-200 bg-white p-8 text-center text-sm text-slate-500 dark:border-zinc-800 dark:bg-zinc-900">
           <Loader2 className="mx-auto mb-2 h-5 w-5 animate-spin" />
