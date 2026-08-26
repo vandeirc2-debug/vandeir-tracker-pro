@@ -650,9 +650,24 @@ function PendentesHojePage() {
       <AlertDialog open={!!pending} onOpenChange={(open) => !open && setPending(null)}>
         <AlertDialogContent>
           <AlertDialogHeader>
-            <AlertDialogTitle>
-              Confirmar {pending ? STATUS_LABEL[pending.status] : ""}?
+            <AlertDialogTitle className="flex items-center gap-2">
+              <span>Confirmar</span>
+              {pending?.status === "green" && (
+                <span className="inline-flex items-center gap-1 text-emerald-600 dark:text-emerald-400">
+                  <Check className="h-5 w-5" /> Green
+                </span>
+              )}
+              {pending?.status === "red" && (
+                <span className="inline-flex items-center gap-1 text-red-600 dark:text-red-400">
+                  <X className="h-5 w-5" /> Red
+                </span>
+              )}
+              {pending && pending.status !== "green" && pending.status !== "red" && (
+                <span>{STATUS_LABEL[pending.status]}</span>
+              )}
+              <span>?</span>
             </AlertDialogTitle>
+
             <AlertDialogDescription>
               {pending?.bet.entry}
               <br />
