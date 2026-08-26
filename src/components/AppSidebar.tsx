@@ -14,6 +14,7 @@ import {
   WalletCards,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
+import { UserAvatar } from "@/components/UserAvatar";
 import {
   Sidebar,
   SidebarContent,
@@ -64,7 +65,6 @@ export function AppSidebar() {
   const navigate = useNavigate();
   const pathname = useRouterState({ select: (r) => r.location.pathname });
   const displayName = profile?.display_name?.trim() || user?.email?.split("@")[0] || "Apostador";
-  const initial = displayName.slice(0, 1).toUpperCase();
 
   return (
     <Sidebar

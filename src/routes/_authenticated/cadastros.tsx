@@ -6,6 +6,7 @@ import { Button } from "@/components/ui/button";
 import { TelegramCard } from "@/components/TelegramCard";
 import { TelegramMonitor } from "@/components/TelegramMonitor";
 import { DataQualityCard } from "@/components/DataQualityCard";
+import { AvatarCard } from "@/components/AvatarCard";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -164,6 +165,7 @@ function CadastrosPage() {
       <div className="grid gap-6 lg:grid-cols-3">
         {/* Coluna Esquerda: Perfil e Telegram */}
         <div className="space-y-6 lg:col-span-1">
+          <AvatarCard />
           <Card className="kt-card bg-white border-slate-200 shadow-sm rounded-xl">
             <CardHeader className="border-b border-slate-100 pb-4">
               <CardTitle className="text-lg font-bold text-slate-900 flex items-center gap-2">
