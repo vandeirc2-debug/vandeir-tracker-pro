@@ -1,4 +1,4 @@
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import {
   CalendarCheck,
@@ -37,7 +37,9 @@ import {
 import { BetDialog } from "@/components/BetDialog";
 import { useIsMobile } from "@/hooks/use-mobile";
 import { formatCurrency, STATUS_LABEL, type Bet, type BetStatus } from "@/lib/bets";
+import { multipleInfo } from "@/lib/multiples";
 import { spToday } from "@/lib/period";
+
 import { useBets, useLookup, useProfile, useSaveBet } from "@/lib/queries";
 
 export const Route = createFileRoute("/_authenticated/pendentes-hoje")({
