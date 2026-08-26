@@ -40,7 +40,7 @@ function AppLayout() {
 
   return (
     <SidebarProvider defaultOpen={true}>
-      <div className="flex min-h-screen w-full max-w-full bg-[#f4f8f5] relative overflow-x-hidden pb-20 md:pb-0 dark:bg-[#09090b]">
+      <div className="flex min-h-screen w-full max-w-full bg-[#f4f8f5] relative overflow-x-hidden pb-28 md:pb-0 dark:bg-[#09090b]">
         <ThemeToggle className="fixed right-4 top-4 z-40" />
 
         <button
