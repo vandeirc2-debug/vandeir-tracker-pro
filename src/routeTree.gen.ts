@@ -19,6 +19,7 @@ import { Route as AuthenticatedCadastrosRouteImport } from './routes/_authentica
 import { Route as AuthenticatedCasasdeapostasRouteImport } from './routes/_authenticated/casasdeapostas'
 import { Route as AuthenticatedDashboardRouteImport } from './routes/_authenticated/dashboard'
 import { Route as AuthenticatedFinanceiroRouteImport } from './routes/_authenticated/financeiro'
+import { Route as AuthenticatedPendentesHojeRouteImport } from './routes/_authenticated/pendentes-hoje'
 import { Route as AuthenticatedRelatoriosRouteImport } from './routes/_authenticated/relatorios'
 import { Route as AuthenticatedTipstersRouteImport } from './routes/_authenticated/tipsters'
 import { Route as AuthenticatedTutoriaisRouteImport } from './routes/_authenticated/tutoriais'
@@ -78,6 +79,12 @@ const AuthenticatedFinanceiroRoute = AuthenticatedFinanceiroRouteImport.update({
   path: '/financeiro',
   getParentRoute: () => AuthenticatedRouteRoute,
 } as any)
+const AuthenticatedPendentesHojeRoute =
+  AuthenticatedPendentesHojeRouteImport.update({
+    id: '/pendentes-hoje',
+    path: '/pendentes-hoje',
+    getParentRoute: () => AuthenticatedRouteRoute,
+  } as any)
 const AuthenticatedRelatoriosRoute = AuthenticatedRelatoriosRouteImport.update({
   id: '/relatorios',
   path: '/relatorios',
@@ -131,6 +138,7 @@ export interface FileRoutesByFullPath {
   '/casasdeapostas': typeof AuthenticatedCasasdeapostasRoute
   '/dashboard': typeof AuthenticatedDashboardRoute
   '/financeiro': typeof AuthenticatedFinanceiroRoute
+  '/pendentes-hoje': typeof AuthenticatedPendentesHojeRoute
   '/relatorios': typeof AuthenticatedRelatoriosRoute
   '/tipsters': typeof AuthenticatedTipstersRoute
   '/tutoriais': typeof AuthenticatedTutoriaisRoute
@@ -150,6 +158,7 @@ export interface FileRoutesByTo {
   '/casasdeapostas': typeof AuthenticatedCasasdeapostasRoute
   '/dashboard': typeof AuthenticatedDashboardRoute
   '/financeiro': typeof AuthenticatedFinanceiroRoute
+  '/pendentes-hoje': typeof AuthenticatedPendentesHojeRoute
   '/relatorios': typeof AuthenticatedRelatoriosRoute
   '/tipsters': typeof AuthenticatedTipstersRoute
   '/tutoriais': typeof AuthenticatedTutoriaisRoute
@@ -171,6 +180,7 @@ export interface FileRoutesById {
   '/_authenticated/casasdeapostas': typeof AuthenticatedCasasdeapostasRoute
   '/_authenticated/dashboard': typeof AuthenticatedDashboardRoute
   '/_authenticated/financeiro': typeof AuthenticatedFinanceiroRoute
+  '/_authenticated/pendentes-hoje': typeof AuthenticatedPendentesHojeRoute
   '/_authenticated/relatorios': typeof AuthenticatedRelatoriosRoute
   '/_authenticated/tipsters': typeof AuthenticatedTipstersRoute
   '/_authenticated/tutoriais': typeof AuthenticatedTutoriaisRoute
@@ -192,6 +202,7 @@ export interface FileRouteTypes {
     | '/casasdeapostas'
     | '/dashboard'
     | '/financeiro'
+    | '/pendentes-hoje'
     | '/relatorios'
     | '/tipsters'
     | '/tutoriais'
@@ -211,6 +222,7 @@ export interface FileRouteTypes {
     | '/casasdeapostas'
     | '/dashboard'
     | '/financeiro'
+    | '/pendentes-hoje'
     | '/relatorios'
     | '/tipsters'
     | '/tutoriais'
@@ -231,6 +243,7 @@ export interface FileRouteTypes {
     | '/_authenticated/casasdeapostas'
     | '/_authenticated/dashboard'
     | '/_authenticated/financeiro'
+    | '/_authenticated/pendentes-hoje'
     | '/_authenticated/relatorios'
     | '/_authenticated/tipsters'
     | '/_authenticated/tutoriais'
@@ -324,6 +337,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthenticatedFinanceiroRouteImport
       parentRoute: typeof AuthenticatedRouteRoute
     }
+    '/_authenticated/pendentes-hoje': {
+      id: '/_authenticated/pendentes-hoje'
+      path: '/pendentes-hoje'
+      fullPath: '/pendentes-hoje'
+      preLoaderRoute: typeof AuthenticatedPendentesHojeRouteImport
+      parentRoute: typeof AuthenticatedRouteRoute
+    }
     '/_authenticated/relatorios': {
       id: '/_authenticated/relatorios'
       path: '/relatorios'
@@ -391,6 +411,7 @@ interface AuthenticatedRouteRouteChildren {
   AuthenticatedCasasdeapostasRoute: typeof AuthenticatedCasasdeapostasRoute
   AuthenticatedDashboardRoute: typeof AuthenticatedDashboardRoute
   AuthenticatedFinanceiroRoute: typeof AuthenticatedFinanceiroRoute
+  AuthenticatedPendentesHojeRoute: typeof AuthenticatedPendentesHojeRoute
   AuthenticatedRelatoriosRoute: typeof AuthenticatedRelatoriosRoute
   AuthenticatedTipstersRoute: typeof AuthenticatedTipstersRoute
   AuthenticatedTutoriaisRoute: typeof AuthenticatedTutoriaisRoute
@@ -404,6 +425,7 @@ const AuthenticatedRouteRouteChildren: AuthenticatedRouteRouteChildren = {
   AuthenticatedCasasdeapostasRoute: AuthenticatedCasasdeapostasRoute,
   AuthenticatedDashboardRoute: AuthenticatedDashboardRoute,
   AuthenticatedFinanceiroRoute: AuthenticatedFinanceiroRoute,
+  AuthenticatedPendentesHojeRoute: AuthenticatedPendentesHojeRoute,
   AuthenticatedRelatoriosRoute: AuthenticatedRelatoriosRoute,
   AuthenticatedTipstersRoute: AuthenticatedTipstersRoute,
   AuthenticatedTutoriaisRoute: AuthenticatedTutoriaisRoute,

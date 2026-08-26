@@ -124,7 +124,7 @@ Quer revisar <i>sempre</i> antes de salvar? Use /confirmacao.
 
 ━━━ 3) Relatórios rápidos ━━━
 /resumo — resultado do mês, ROI e sequência
-/hoje — apostas de hoje
+/hoje — abrir as pendentes de hoje no painel
 /semana — resultado dos últimos 7 dias
 /banca — saldo por casa e banca total
 /tipster NOME — desempenho de um tipster
@@ -1156,25 +1156,30 @@ async function handleMessage(admin: SupabaseAdmin, message: any) {
 
   if (lower.startsWith("/hoje")) {
     const today = saoPauloDate();
-    const { data: bets } = await admin
+    const { count } = await admin
       .from("bets")
-      .select("id, bet_date, entry, market, odd, stake, status, profit, tipster_id, bookmaker_id, sport_id")
+      .select("id", { count: "exact", head: true })
       .eq("user_id", userId)
       .eq("bet_date", today)
-      .order("created_at", { ascending: false });
+      .eq("status", "pendente");
 
-    if (!bets?.length) {
-      await sendMessage(chatId, `📭 Nenhuma aposta registrada hoje (${today.split("-").reverse().join("/")}).`);
-      return;
-    }
+    const pendingCount = count ?? 0;
+    const appUrl = (process.env["APP_URL"] ?? "https://vandeir-bot-buddy.lovable.app").replace(
+      /\/+$/,
+      "",
+    );
+    const text = pendingCount
+      ? `📋 <b>Você tem ${pendingCount} aposta(s) pendente(s) hoje.</b>\nAtualize os resultados pelo painel.`
+      : "✅ <b>Nenhuma aposta pendente hoje.</b>\nAbra o painel para conferir.";
 
-    await sendMessage(chatId, `📋 <b>Apostas de hoje (${today.split("-").reverse().join("/")}):</b>`);
-    for (const bet of bets) {
-      const names = await lookupNames(admin, bet);
-      await sendMessage(chatId, betSummary(bet as never, names), keyboard(bet.id, bet.status as string));
-    }
+    await sendMessage(chatId, text, {
+      inline_keyboard: [
+        [{ text: "Abrir pendentes de hoje", url: `${appUrl}/pendentes-hoje` }],
+      ],
+    });
     return;
   }
+
 
   if (lower.startsWith("/pendentes")) {
     const { data: bets } = await admin
