@@ -35,7 +35,7 @@ function AppLayout() {
         <button
           onClick={() => setCollapsed(!collapsed)}
           title="Alternar menu lateral"
-          className={`hidden md:flex fixed top-24 z-50 h-9 w-6 items-center justify-center rounded-r-md bg-blue-600 text-white shadow-md transition-all duration-300 hover:bg-blue-500 focus:outline-none ${
+          className={`hidden md:flex fixed top-24 z-50 h-9 w-6 items-center justify-center rounded-r-md bg-gradient-to-r from-emerald-600 via-teal-600 to-cyan-600 text-white shadow-md transition-all duration-300 hover:brightness-110 focus:outline-none ${
             collapsed ? "left-0" : "left-64"
           }`}
         >
