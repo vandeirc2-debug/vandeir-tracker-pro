@@ -26,12 +26,12 @@ export function spDate(offsetDays = 0, base: Date = new Date()): string {
   return shifted.toISOString().slice(0, 10);
 }
 
-
 export function spToday(): string {
   return spDate(0);
 }
 
-export type PeriodKey = "today" | "tomorrow" | "yesterday" | "7" | "30" | "90" | "month" | "lastmonth" | "year" | "all";
+export type PeriodKey =
+  "today" | "tomorrow" | "yesterday" | "7" | "30" | "90" | "month" | "lastmonth" | "year" | "all";
 
 export const PERIOD_OPTIONS: { value: PeriodKey; label: string }[] = [
   { value: "today", label: "Hoje" },
@@ -106,7 +106,15 @@ export function currentWeekRange(): DateRange {
   return { start: spDate(-back), end: today };
 }
 
-export const WEEKDAY_LABELS = ["Domingo", "Segunda", "Terça", "Quarta", "Quinta", "Sexta", "Sábado"];
+export const WEEKDAY_LABELS = [
+  "Domingo",
+  "Segunda",
+  "Terça",
+  "Quarta",
+  "Quinta",
+  "Sexta",
+  "Sábado",
+];
 
 export function weekdayOf(date: string): number {
   const [y, m, d] = date.split("-").map(Number);

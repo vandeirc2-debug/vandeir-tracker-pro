@@ -86,9 +86,7 @@ function Dashboard() {
   });
 
   const userName =
-    profile?.display_name?.trim().split(" ")[0] ||
-    user?.email?.split("@")[0] ||
-    "Apostador";
+    profile?.display_name?.trim().split(" ")[0] || user?.email?.split("@")[0] || "Apostador";
 
   const filtered = useMemo(() => filterByPeriod(bets, period), [bets, period]);
 
@@ -230,7 +228,6 @@ function Dashboard() {
   }, [bets]);
 
   const secondaryKpis: { label: string; value: string; hint: string; to?: "/pendentes-hoje" }[] = [
-
     {
       label: "Taxa de acerto",
       value: formatPercent(stats.hitRate),
@@ -260,7 +257,6 @@ function Dashboard() {
       hint: `${pendingToday} hoje · abrir central de resultados`,
       to: "/pendentes-hoje" as const,
     },
-
   ];
 
   const pieColors = ["#10b981", "#3b82f6", "#f59e0b", "#ef4444", "#8b5cf6"];
@@ -404,7 +400,6 @@ function Dashboard() {
             </CardContent>
           </Card>
         ))}
-
       </div>
 
       <Card className="bg-white border-slate-200 shadow-sm rounded-xl">

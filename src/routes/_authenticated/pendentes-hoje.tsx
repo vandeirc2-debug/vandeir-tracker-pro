@@ -202,7 +202,6 @@ function PendentesHojePage() {
   const setAllGroups = (collapse: boolean) =>
     setClosed(Object.fromEntries(groups.map((g) => [g.key, collapse])));
 
-
   async function applyResult(bet: Bet, status: BetStatus) {
     setSavingId(bet.id);
     try {
@@ -302,7 +301,6 @@ function PendentesHojePage() {
         ))}
       </div>
 
-
       <div className="flex flex-wrap items-center gap-3 rounded-xl border border-slate-200 bg-white p-3 dark:border-zinc-800 dark:bg-zinc-900">
         <div className="relative min-w-[200px] flex-1">
           <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" />
@@ -368,7 +366,6 @@ function PendentesHojePage() {
           </span>
         </div>
       )}
-
 
       {isLoading && (
         <div className="rounded-xl border border-slate-200 bg-white p-8 text-center text-sm text-slate-500 dark:border-zinc-800 dark:bg-zinc-900">
@@ -602,7 +599,10 @@ function PendentesHojePage() {
                             {isMobile ? (
                               <Sheet>
                                 <SheetTrigger asChild>
-                                  <Button className="h-12 flex-1 text-base font-semibold" disabled={saving}>
+                                  <Button
+                                    className="h-12 flex-1 text-base font-semibold"
+                                    disabled={saving}
+                                  >
                                     Resultado
                                   </Button>
                                 </SheetTrigger>
@@ -633,7 +633,6 @@ function PendentesHojePage() {
                             >
                               Editar
                             </Button>
-
                           </div>
                         </div>
                       </article>

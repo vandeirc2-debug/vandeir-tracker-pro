@@ -13,9 +13,10 @@ export const Route = createFileRoute("/api/public/telegram/reminders")({
     handlers: {
       POST: async ({ request }) => {
         const apikey = request.headers.get("apikey") ?? "";
-        const accepted = [process.env["SUPABASE_ANON_KEY"], process.env["SUPABASE_PUBLISHABLE_KEY"]].filter(
-          (value): value is string => !!value && value.length > 10,
-        );
+        const accepted = [
+          process.env["SUPABASE_ANON_KEY"],
+          process.env["SUPABASE_PUBLISHABLE_KEY"],
+        ].filter((value): value is string => !!value && value.length > 10);
         if (!accepted.includes(apikey)) {
           return new Response("unauthorized", { status: 401 });
         }
@@ -49,16 +50,29 @@ export const Route = createFileRoute("/api/public/telegram/reminders")({
           const muted = reports.alertsMuted(pref);
 
           // 1) Resumo diário
-          if (Number(pref.daily_summary_hour ?? 0) > 0 && nowHour === Number(pref.daily_summary_hour) && pref.last_summary_date !== today) {
-            await sendMessage(chatId, "🗒️ <b>Resumo do dia</b>\n\n" + (await reports.reportHoje(supabaseAdmin, pref.user_id)));
-            await supabaseAdmin.from("telegram_prefs").update({ last_summary_date: today }).eq("user_id", pref.user_id);
+          if (
+            Number(pref.daily_summary_hour ?? 0) > 0 &&
+            nowHour === Number(pref.daily_summary_hour) &&
+            pref.last_summary_date !== today
+          ) {
+            await sendMessage(
+              chatId,
+              "🗒️ <b>Resumo do dia</b>\n\n" +
+                (await reports.reportHoje(supabaseAdmin, pref.user_id)),
+            );
+            await supabaseAdmin
+              .from("telegram_prefs")
+              .update({ last_summary_date: today })
+              .eq("user_id", pref.user_id);
             sent += 1;
           }
 
           // 2) Lembrete de pendentes antigas
           const hours = Number(pref.pending_alert_hours ?? 0);
           if (hours > 0 && !muted) {
-            const lastAlert = pref.last_pending_alert_at ? new Date(pref.last_pending_alert_at).getTime() : 0;
+            const lastAlert = pref.last_pending_alert_at
+              ? new Date(pref.last_pending_alert_at).getTime()
+              : 0;
             const dueAgain = Date.now() - lastAlert > hours * 3600 * 1000;
             if (dueAgain) {
               const cutoff = reports.addDays(today, -Math.ceil(hours / 24));
@@ -89,14 +103,16 @@ export const Route = createFileRoute("/api/public/telegram/reminders")({
                 sent += 1;
               }
             }
-
           }
 
           // 3) Alertas de risco
           if (!muted) {
             const alerts = await reports.evaluateRisk(supabaseAdmin, pref.user_id, pref);
             if (alerts.length) {
-              await sendMessage(chatId, `🚨 <b>Gestão de risco</b>\n\n${alerts.join("\n")}\n\nUse /risco para ajustar os limites.`);
+              await sendMessage(
+                chatId,
+                `🚨 <b>Gestão de risco</b>\n\n${alerts.join("\n")}\n\nUse /risco para ajustar os limites.`,
+              );
               sent += 1;
             }
           }

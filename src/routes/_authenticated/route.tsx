@@ -1,11 +1,5 @@
 import { useEffect, useState } from "react";
-import {
-  createFileRoute,
-  Outlet,
-  useNavigate,
-  Link,
-  useRouterState,
-} from "@tanstack/react-router";
+import { createFileRoute, Outlet, useNavigate, Link, useRouterState } from "@tanstack/react-router";
 
 import { PanelLeft, LayoutDashboard, Plus, ReceiptText, Users, Settings } from "lucide-react";
 import { AppSidebar } from "@/components/AppSidebar";
@@ -24,7 +18,6 @@ function AppLayout() {
   const pathname = useRouterState({ select: (r) => r.location.pathname });
   // Tela de revisão: o FAB global atrapalharia os cards de pendentes no mobile.
   const hideMobileFab = pathname.startsWith("/pendentes-hoje");
-
 
   useEffect(() => {
     if (!loading && !user) navigate({ to: "/auth" });
@@ -75,7 +68,6 @@ function AppLayout() {
             <span className="sr-only">Nova Aposta</span>
           </Link>
         )}
-
 
         {/* Barra de Navegação Inferior Mobile */}
         <nav className="md:hidden fixed bottom-0 left-0 right-0 bg-white/95 backdrop-blur-md border-t border-slate-200 py-2 px-2 flex items-center justify-around z-50 shadow-[0_-4px_20px_rgba(0,0,0,0.05)] dark:border-zinc-800 dark:bg-[#121214]/95">
