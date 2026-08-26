@@ -1,3 +1,4 @@
+import { useState } from "react";
 import { Link, useNavigate, useRouterState } from "@tanstack/react-router";
 import logoUrl from "@/assets/vandeir-logo.png";
 import {
@@ -15,6 +16,7 @@ import {
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { UserAvatar } from "@/components/UserAvatar";
+import { BetDialog } from "@/components/BetDialog";
 import {
   Sidebar,
   SidebarContent,
@@ -27,7 +29,7 @@ import {
   SidebarMenuItem,
 } from "@/components/ui/sidebar";
 import { useAuth } from "@/lib/auth";
-import { useProfile } from "@/lib/queries";
+import { useLookup, useProfile } from "@/lib/queries";
 import {
   SidebarGroupLabel,
 } from "@/components/ui/sidebar";
@@ -64,6 +66,11 @@ export function AppSidebar() {
   const { data: profile } = useProfile();
   const navigate = useNavigate();
   const pathname = useRouterState({ select: (r) => r.location.pathname });
+  const [betOpen, setBetOpen] = useState(false);
+  const { data: tipsters = [] } = useLookup("tipsters");
+  const { data: bookmakers = [] } = useLookup("bookmakers");
+  const { data: sports = [] } = useLookup("sports");
+  const { data: bankrolls = [] } = useLookup("bankrolls");
   const displayName = profile?.display_name?.trim() || user?.email?.split("@")[0] || "Apostador";
 
   return (
@@ -92,14 +99,23 @@ export function AppSidebar() {
       <SidebarContent className="px-3 py-4">
         <div className="px-1 pb-3">
           <Button
-            asChild
+            type="button"
+            title="Nova Aposta"
+            onClick={() => setBetOpen(true)}
             className="h-11 w-full justify-center gap-2 rounded-xl bg-gradient-to-r from-emerald-600 via-teal-600 to-cyan-600 font-semibold text-white shadow-lg shadow-emerald-500/20 hover:brightness-110"
           >
-            <Link to="/apostas" search={{ new: "1" } as never} title="Nova Aposta">
-              <Plus className="h-5 w-5" />
-              <span className="group-data-[collapsible=icon]:hidden">Nova Aposta</span>
-            </Link>
+            <Plus className="h-5 w-5" />
+            <span className="group-data-[collapsible=icon]:hidden">Nova Aposta</span>
           </Button>
+          <BetDialog
+            open={betOpen}
+            onOpenChange={setBetOpen}
+            bet={null}
+            tipsters={tipsters}
+            bookmakers={bookmakers}
+            sports={sports}
+            bankrolls={bankrolls}
+          />
         </div>
 
         {groups.map((group) => (
