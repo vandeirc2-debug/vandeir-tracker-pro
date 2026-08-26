@@ -1180,7 +1180,7 @@ function BetsPage() {
                   setGroupByHouse(checked);
                   setPage(1);
                 }}
-                className="data-[state=checked]:bg-gradient-to-r data-[state=checked]:from-emerald-600 data-[state=checked]:via-teal-600 data-[state=checked]:to-cyan-600 data-[state=unchecked]:bg-slate-300 dark:data-[state=unchecked]:bg-zinc-500"
+                className="border border-slate-400/70 shadow-sm transition-colors data-[state=checked]:border-emerald-700/60 data-[state=checked]:bg-gradient-to-r data-[state=checked]:from-emerald-500 data-[state=checked]:via-teal-500 data-[state=checked]:to-cyan-500 data-[state=checked]:shadow-[0_0_0_2px_rgba(16,185,129,0.18)] data-[state=unchecked]:bg-slate-400 dark:border-white/10 dark:data-[state=unchecked]:bg-zinc-500 [&>span]:shadow-md [&>span]:bg-white"
               />
               Agrupar por casa
             </label>
