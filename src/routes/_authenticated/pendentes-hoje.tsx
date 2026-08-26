@@ -1,4 +1,4 @@
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import {
   CalendarCheck,
@@ -37,7 +37,9 @@ import {
 import { BetDialog } from "@/components/BetDialog";
 import { useIsMobile } from "@/hooks/use-mobile";
 import { formatCurrency, STATUS_LABEL, type Bet, type BetStatus } from "@/lib/bets";
+import { multipleInfo } from "@/lib/multiples";
 import { spToday } from "@/lib/period";
+
 import { useBets, useLookup, useProfile, useSaveBet } from "@/lib/queries";
 
 export const Route = createFileRoute("/_authenticated/pendentes-hoje")({
@@ -122,6 +124,8 @@ function PendentesHojePage() {
   const [sport, setSport] = useState("all");
   const [closed, setClosed] = useState<Record<string, boolean>>({});
   const [editing, setEditing] = useState<Bet | null>(null);
+  const [expandedSel, setExpandedSel] = useState<Record<string, boolean>>({});
+
   const [savingId, setSavingId] = useState<string | null>(null);
   const [pending, setPending] = useState<{ bet: Bet; status: BetStatus } | null>(null);
 
@@ -172,6 +176,7 @@ function PendentesHojePage() {
         name: nameOf(bookmakers, key === "__none__" ? null : key) ?? "Sem casa definida",
         rows: [...rows].sort((a, b) => b.created_at.localeCompare(a.created_at)),
         exposure: rows.reduce((sum, b) => sum + Number(b.stake), 0),
+        multiples: rows.filter((b) => multipleInfo(b).isMultiple).length,
       }))
       .sort((a, b) => a.name.localeCompare(b.name, "pt-BR"));
   }, [filtered, bookmakers]);
@@ -185,8 +190,17 @@ function PendentesHojePage() {
     [sports, todayPending],
   );
 
+  // Ao filtrar uma casa específica, abre apenas o grupo filtrado.
+  useEffect(() => {
+    if (house === "all") return;
+    setClosed((prev) => ({ ...prev, [house]: false }));
+  }, [house]);
+
   const isOpenGroup = (key: string, size: number) =>
     closed[key] === undefined ? size <= 8 : !closed[key];
+
+  const setAllGroups = (collapse: boolean) =>
+    setClosed(Object.fromEntries(groups.map((g) => [g.key, collapse])));
 
   async function applyResult(bet: Bet, status: BetStatus) {
     setSavingId(bet.id);
@@ -247,31 +261,40 @@ function PendentesHojePage() {
         </Button>
       </header>
 
-      <div className="grid grid-cols-3 gap-3">
+      <div className="grid grid-cols-2 gap-2 sm:grid-cols-3 sm:gap-3">
         {[
-          { label: "Pendentes", value: String(stats.count), hint: `em ${groups.length} casa(s)` },
           {
-            label: "Exposição",
-            value: formatCurrency(stats.exposure, currency),
-            hint: "stake ainda em aberto",
+            label: "Pendentes",
+            value: String(stats.count),
+            hint: `em ${groups.length} casa(s)`,
+            wide: false,
           },
           {
             label: "Odd média",
             value: stats.avgOdd ? stats.avgOdd.toFixed(2) : "—",
             hint: "potencial por aposta",
+            wide: false,
+          },
+          {
+            label: "Exposição",
+            value: formatCurrency(stats.exposure, currency),
+            hint: "stake ainda em aberto",
+            wide: true,
           },
         ].map((card) => (
           <div
             key={card.label}
-            className="rounded-xl border border-slate-200 bg-white p-3 sm:p-5 dark:border-zinc-800 dark:bg-zinc-900"
+            className={`rounded-xl border border-slate-200 bg-white p-3 sm:p-5 dark:border-zinc-800 dark:bg-zinc-900 ${
+              card.wide ? "col-span-2 sm:col-span-1" : ""
+            }`}
           >
-            <p className="text-[11px] font-semibold uppercase tracking-wide text-slate-500 dark:text-zinc-400">
+            <p className="text-[11px] font-semibold uppercase tracking-wide text-slate-600 dark:text-zinc-300">
               {card.label}
             </p>
-            <p className="mt-1 truncate text-lg font-bold text-slate-950 sm:text-2xl dark:text-white">
+            <p className="mt-1 break-words text-base font-bold leading-tight text-slate-950 sm:text-2xl dark:text-white">
               {card.value}
             </p>
-            <p className="mt-1 hidden text-[11px] text-slate-400 sm:block dark:text-zinc-500">
+            <p className="mt-1 text-[10px] text-slate-500 sm:text-[11px] dark:text-zinc-400">
               {card.hint}
             </p>
           </div>
@@ -319,6 +342,30 @@ function PendentesHojePage() {
           {filtered.length} de {todayPending.length} apostas
         </span>
       </div>
+
+      {!isLoading && !isError && groups.length > 1 && (
+        <div className="flex flex-wrap items-center gap-2">
+          <Button
+            variant="outline"
+            size="sm"
+            className="h-11 sm:h-9"
+            onClick={() => setAllGroups(false)}
+          >
+            Expandir todas
+          </Button>
+          <Button
+            variant="outline"
+            size="sm"
+            className="h-11 sm:h-9"
+            onClick={() => setAllGroups(true)}
+          >
+            Recolher todas
+          </Button>
+          <span className="text-xs text-slate-500 dark:text-zinc-400">
+            {groups.length} casa(s) com pendentes
+          </span>
+        </div>
+      )}
 
       {isLoading && (
         <div className="rounded-xl border border-slate-200 bg-white p-8 text-center text-sm text-slate-500 dark:border-zinc-800 dark:bg-zinc-900">
@@ -374,14 +421,20 @@ function PendentesHojePage() {
                 aria-expanded={open}
                 className="flex w-full items-center justify-between gap-3 px-4 py-3 text-left hover:bg-slate-50 dark:hover:bg-zinc-800/60"
               >
-                <span className="flex min-w-0 items-center gap-2">
+                <span className="flex min-w-0 flex-wrap items-center gap-2">
                   <Badge variant="secondary" className="uppercase">
                     {group.name}
                   </Badge>
                   <span className="text-sm text-slate-500 dark:text-zinc-400">
                     {group.rows.length} aposta(s)
                   </span>
+                  {group.multiples > 0 && (
+                    <span className="text-xs font-semibold text-blue-700 dark:text-blue-300">
+                      {group.multiples} múltiplas
+                    </span>
+                  )}
                 </span>
+
                 <span className="flex shrink-0 items-center gap-2 text-xs text-slate-500 dark:text-zinc-400">
                   Exposição{" "}
                   <strong className="text-slate-900 dark:text-white">
@@ -395,6 +448,9 @@ function PendentesHojePage() {
                 <div className="grid gap-3 border-t border-slate-100 p-3 lg:grid-cols-2 dark:border-zinc-800">
                   {group.rows.map((bet) => {
                     const saving = savingId === bet.id;
+                    const info = multipleInfo(bet);
+                    const expanded = !!expandedSel[bet.id];
+
                     const actions = (
                       <div className="grid gap-2">
                         {RESULT_ACTIONS.map((action) => (
@@ -430,18 +486,64 @@ function PendentesHojePage() {
                               <Badge variant="outline">{nameOf(sports, bet.sport_id)}</Badge>
                             )}
                             {bet.competition && <Badge variant="outline">{bet.competition}</Badge>}
+                            {info.isMultiple && (
+                              <Badge className="border-blue-200 bg-blue-50 text-blue-700 dark:border-blue-900 dark:bg-blue-950/50 dark:text-blue-300">
+                                Múltipla · {info.count} jogos
+                              </Badge>
+                            )}
                           </div>
                           <span className="shrink-0 text-xs text-slate-400 dark:text-zinc-500">
                             {timeLabel(bet.created_at)}
                           </span>
                         </div>
 
-                        <h3 className="mt-2 font-semibold text-slate-950 dark:text-white">
-                          {bet.entry}
-                        </h3>
-                        {bet.market && (
-                          <p className="text-sm text-slate-500 dark:text-zinc-400">{bet.market}</p>
+                        {info.isMultiple ? (
+                          <div className="mt-2">
+                            <ul className="space-y-0.5">
+                              {(expanded ? info.games : info.games.slice(0, 2)).map((game, i) => (
+                                <li
+                                  key={`${bet.id}-g${i}`}
+                                  className="font-semibold text-slate-950 dark:text-white"
+                                >
+                                  {game}
+                                </li>
+                              ))}
+                            </ul>
+                            {info.marketLines.length > 0 && (
+                              <ul className="mt-1 space-y-0.5 text-sm text-slate-500 dark:text-zinc-400">
+                                {(expanded ? info.marketLines : info.marketLines.slice(0, 2)).map(
+                                  (line, i) => (
+                                    <li key={`${bet.id}-m${i}`}>{line}</li>
+                                  ),
+                                )}
+                              </ul>
+                            )}
+                            {(info.games.length > 2 || info.marketLines.length > 2) && (
+                              <button
+                                type="button"
+                                onClick={() =>
+                                  setExpandedSel((prev) => ({ ...prev, [bet.id]: !expanded }))
+                                }
+                                aria-expanded={expanded}
+                                className="mt-1 text-xs font-semibold text-blue-700 underline underline-offset-2 dark:text-blue-300"
+                              >
+                                {expanded ? "Ocultar seleções" : "Ver seleções"}
+                              </button>
+                            )}
+                          </div>
+                        ) : (
+                          <>
+                            <h3 className="mt-2 font-semibold text-slate-950 dark:text-white">
+                              {bet.entry}
+                            </h3>
+                            {bet.market && (
+                              <p className="text-sm text-slate-500 dark:text-zinc-400">
+                                {bet.market}
+                              </p>
+                            )}
+                          </>
                         )}
+
                         {nameOf(tipsters, bet.tipster_id) && (
                           <p className="mt-1 flex items-center gap-1 text-xs text-slate-400 dark:text-zinc-500">
                             <MessageSquare className="h-3 w-3" />
@@ -488,7 +590,7 @@ function PendentesHojePage() {
                             <X className="h-4 w-4" /> Red
                           </Button>
 
-                          <div className="ml-auto flex items-center gap-2">
+                          <div className="flex w-full items-center gap-2 sm:ml-auto sm:w-auto">
                             {saving && (
                               <span className="text-xs font-semibold text-slate-500">
                                 Salvando…
@@ -497,13 +599,16 @@ function PendentesHojePage() {
                             {isMobile ? (
                               <Sheet>
                                 <SheetTrigger asChild>
-                                  <Button size="sm" disabled={saving}>
+                                  <Button
+                                    className="h-12 flex-1 text-base font-semibold"
+                                    disabled={saving}
+                                  >
                                     Resultado
                                   </Button>
                                 </SheetTrigger>
                                 <SheetContent side="bottom">
                                   <SheetHeader>
-                                    <SheetTitle>{bet.entry}</SheetTitle>
+                                    <SheetTitle className="text-left">{bet.entry}</SheetTitle>
                                   </SheetHeader>
                                   <div className="mt-4">{actions}</div>
                                 </SheetContent>
@@ -521,8 +626,8 @@ function PendentesHojePage() {
                               </Popover>
                             )}
                             <Button
-                              size="sm"
-                              variant="ghost"
+                              variant="outline"
+                              className="h-12 flex-1 font-semibold sm:h-9 sm:flex-none"
                               disabled={saving}
                               onClick={() => setEditing(bet)}
                             >

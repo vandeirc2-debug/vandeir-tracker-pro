@@ -13,9 +13,10 @@ export const Route = createFileRoute("/api/public/telegram/reminders")({
     handlers: {
       POST: async ({ request }) => {
         const apikey = request.headers.get("apikey") ?? "";
-        const accepted = [process.env["SUPABASE_ANON_KEY"], process.env["SUPABASE_PUBLISHABLE_KEY"]].filter(
-          (value): value is string => !!value && value.length > 10,
-        );
+        const accepted = [
+          process.env["SUPABASE_ANON_KEY"],
+          process.env["SUPABASE_PUBLISHABLE_KEY"],
+        ].filter((value): value is string => !!value && value.length > 10);
         if (!accepted.includes(apikey)) {
           return new Response("unauthorized", { status: 401 });
         }
@@ -49,34 +50,51 @@ export const Route = createFileRoute("/api/public/telegram/reminders")({
           const muted = reports.alertsMuted(pref);
 
           // 1) Resumo diário
-          if (Number(pref.daily_summary_hour ?? 0) > 0 && nowHour === Number(pref.daily_summary_hour) && pref.last_summary_date !== today) {
-            await sendMessage(chatId, "🗒️ <b>Resumo do dia</b>\n\n" + (await reports.reportHoje(supabaseAdmin, pref.user_id)));
-            await supabaseAdmin.from("telegram_prefs").update({ last_summary_date: today }).eq("user_id", pref.user_id);
+          if (
+            Number(pref.daily_summary_hour ?? 0) > 0 &&
+            nowHour === Number(pref.daily_summary_hour) &&
+            pref.last_summary_date !== today
+          ) {
+            await sendMessage(
+              chatId,
+              "🗒️ <b>Resumo do dia</b>\n\n" +
+                (await reports.reportHoje(supabaseAdmin, pref.user_id)),
+            );
+            await supabaseAdmin
+              .from("telegram_prefs")
+              .update({ last_summary_date: today })
+              .eq("user_id", pref.user_id);
             sent += 1;
           }
 
           // 2) Lembrete de pendentes antigas
           const hours = Number(pref.pending_alert_hours ?? 0);
           if (hours > 0 && !muted) {
-            const lastAlert = pref.last_pending_alert_at ? new Date(pref.last_pending_alert_at).getTime() : 0;
+            const lastAlert = pref.last_pending_alert_at
+              ? new Date(pref.last_pending_alert_at).getTime()
+              : 0;
             const dueAgain = Date.now() - lastAlert > hours * 3600 * 1000;
             if (dueAgain) {
               const cutoff = reports.addDays(today, -Math.ceil(hours / 24));
-              const { data: pending } = await supabaseAdmin
+              const { count } = await supabaseAdmin
                 .from("bets")
-                .select("id, bet_date, entry, odd, stake")
+                .select("id", { count: "exact", head: true })
                 .eq("user_id", pref.user_id)
                 .eq("status", "pendente")
-                .lte("bet_date", cutoff)
-                .order("bet_date", { ascending: true })
-                .limit(10);
-              if (pending?.length) {
-                const lines = pending.map(
-                  (bet) => `• ${reports.br(bet.bet_date)} · ${bet.entry} · odd ${Number(bet.odd).toFixed(2)} · ${reports.money(Number(bet.stake))}`,
-                );
+                .lte("bet_date", cutoff);
+              const pendingCount = count ?? 0;
+              if (pendingCount > 0) {
+                const appUrl = (
+                  process.env["APP_URL"] ?? "https://vandeir-bot-buddy.lovable.app"
+                ).replace(/\/+$/, "");
                 await sendMessage(
                   chatId,
-                  `⏳ <b>${pending.length} aposta(s) sem resultado</b>\n\n${lines.join("\n")}\n\nUse /pendentes para marcar os resultados.`,
+                  `⏳ <b>${pendingCount} aposta(s) sem resultado</b>\nAtualize os resultados pelo painel.`,
+                  {
+                    inline_keyboard: [
+                      [{ text: "Abrir pendentes de hoje", url: `${appUrl}/pendentes-hoje` }],
+                    ],
+                  },
                 );
                 await supabaseAdmin
                   .from("telegram_prefs")
@@ -91,7 +109,10 @@ export const Route = createFileRoute("/api/public/telegram/reminders")({
           if (!muted) {
             const alerts = await reports.evaluateRisk(supabaseAdmin, pref.user_id, pref);
             if (alerts.length) {
-              await sendMessage(chatId, `🚨 <b>Gestão de risco</b>\n\n${alerts.join("\n")}\n\nUse /risco para ajustar os limites.`);
+              await sendMessage(
+                chatId,
+                `🚨 <b>Gestão de risco</b>\n\n${alerts.join("\n")}\n\nUse /risco para ajustar os limites.`,
+              );
               sent += 1;
             }
           }

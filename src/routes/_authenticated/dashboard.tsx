@@ -1,5 +1,5 @@
 import { useMemo, useState } from "react";
-import { createFileRoute } from "@tanstack/react-router";
+import { createFileRoute, Link } from "@tanstack/react-router";
 import {
   Bar,
   BarChart,
@@ -86,9 +86,7 @@ function Dashboard() {
   });
 
   const userName =
-    profile?.display_name?.trim().split(" ")[0] ||
-    user?.email?.split("@")[0] ||
-    "Apostador";
+    profile?.display_name?.trim().split(" ")[0] || user?.email?.split("@")[0] || "Apostador";
 
   const filtered = useMemo(() => filterByPeriod(bets, period), [bets, period]);
 
@@ -223,7 +221,13 @@ function Dashboard() {
   const streak = useMemo(() => streaks(filtered), [filtered]);
   const dd = useMemo(() => drawdown(filtered), [filtered]);
 
-  const secondaryKpis = [
+  // Pendentes de hoje (mesma base já carregada, sem consulta extra).
+  const pendingToday = useMemo(() => {
+    const todayStr = spToday();
+    return bets.filter((b) => b.bet_date === todayStr && b.status === "pendente").length;
+  }, [bets]);
+
+  const secondaryKpis: { label: string; value: string; hint: string; to?: "/pendentes-hoje" }[] = [
     {
       label: "Taxa de acerto",
       value: formatPercent(stats.hitRate),
@@ -248,9 +252,10 @@ function Dashboard() {
           : `Recuperado em ${dd.recoveryDays} dia(s)`,
     },
     {
-      label: "Apostas pendentes",
+      label: "Pendentes no período",
       value: String(stats.pending),
-      hint: `Odd média ${stats.avgOdd.toFixed(2)} · stake média ${formatCurrency(stats.avgStake, currency)}`,
+      hint: `${pendingToday} hoje · abrir central de resultados`,
+      to: "/pendentes-hoje" as const,
     },
   ];
 
@@ -375,11 +380,23 @@ function Dashboard() {
 
       <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
         {secondaryKpis.map((kpi) => (
-          <Card key={kpi.label} className="min-w-0 rounded-xl border border-slate-200 bg-white shadow-sm">
+          <Card
+            key={kpi.label}
+            className="min-w-0 rounded-xl border border-slate-200 bg-white shadow-sm"
+          >
             <CardContent className="pt-6">
               <p className="text-sm font-semibold text-slate-700">{kpi.label}</p>
               <p className="mt-3 text-2xl font-bold text-slate-900">{kpi.value}</p>
-              <p className="mt-1 text-xs text-slate-500">{kpi.hint}</p>
+              {kpi.to ? (
+                <Link
+                  to={kpi.to}
+                  className="mt-1 inline-block text-xs font-semibold text-emerald-700 underline decoration-emerald-300 underline-offset-2 hover:text-emerald-800 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-500"
+                >
+                  {kpi.hint}
+                </Link>
+              ) : (
+                <p className="mt-1 text-xs text-slate-500">{kpi.hint}</p>
+              )}
             </CardContent>
           </Card>
         ))}
