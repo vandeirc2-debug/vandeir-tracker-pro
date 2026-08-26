@@ -1172,7 +1172,7 @@ function BetsPage() {
                 </SelectContent>
               </Select>
             </div>
-            <label className="flex items-center gap-2 text-sm font-medium text-slate-700">
+            <label className="flex items-center gap-2 text-sm font-medium text-slate-700 dark:text-zinc-200">
               <Switch
                 checked={groupByHouse}
                 onCheckedChange={(checked) => {
@@ -1180,6 +1180,7 @@ function BetsPage() {
                   setGroupByHouse(checked);
                   setPage(1);
                 }}
+                className="data-[state=checked]:bg-gradient-to-r data-[state=checked]:from-emerald-600 data-[state=checked]:via-teal-600 data-[state=checked]:to-cyan-600 data-[state=unchecked]:bg-slate-300 dark:data-[state=unchecked]:bg-zinc-500"
               />
               Agrupar por casa
             </label>
