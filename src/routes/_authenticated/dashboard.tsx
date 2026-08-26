@@ -248,10 +248,12 @@ function Dashboard() {
           : `Recuperado em ${dd.recoveryDays} dia(s)`,
     },
     {
-      label: "Apostas pendentes",
+      label: "Pendentes no período",
       value: String(stats.pending),
-      hint: `Odd média ${stats.avgOdd.toFixed(2)} · stake média ${formatCurrency(stats.avgStake, currency)}`,
+      hint: `${pendingToday} hoje · abrir central de resultados`,
+      to: "/pendentes-hoje" as const,
     },
+
   ];
 
   const pieColors = ["#10b981", "#3b82f6", "#f59e0b", "#ef4444", "#8b5cf6"];

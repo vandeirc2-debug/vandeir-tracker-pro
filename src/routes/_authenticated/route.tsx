@@ -1,5 +1,12 @@
 import { useEffect, useState } from "react";
-import { createFileRoute, Outlet, useNavigate, Link } from "@tanstack/react-router";
+import {
+  createFileRoute,
+  Outlet,
+  useNavigate,
+  Link,
+  useRouterState,
+} from "@tanstack/react-router";
+
 import { PanelLeft, LayoutDashboard, Plus, ReceiptText, Users, Settings } from "lucide-react";
 import { AppSidebar } from "@/components/AppSidebar";
 import { SidebarProvider } from "@/components/ui/sidebar";
