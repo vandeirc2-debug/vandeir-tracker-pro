@@ -172,6 +172,7 @@ function PendentesHojePage() {
         name: nameOf(bookmakers, key === "__none__" ? null : key) ?? "Sem casa definida",
         rows: [...rows].sort((a, b) => b.created_at.localeCompare(a.created_at)),
         exposure: rows.reduce((sum, b) => sum + Number(b.stake), 0),
+        multiples: rows.filter((b) => multipleInfo(b).isMultiple).length,
       }))
       .sort((a, b) => a.name.localeCompare(b.name, "pt-BR"));
   }, [filtered, bookmakers]);
@@ -185,8 +186,18 @@ function PendentesHojePage() {
     [sports, todayPending],
   );
 
+  // Ao filtrar uma casa específica, abre apenas o grupo filtrado.
+  useEffect(() => {
+    if (house === "all") return;
+    setClosed((prev) => ({ ...prev, [house]: false }));
+  }, [house]);
+
   const isOpenGroup = (key: string, size: number) =>
     closed[key] === undefined ? size <= 8 : !closed[key];
+
+  const setAllGroups = (collapse: boolean) =>
+    setClosed(Object.fromEntries(groups.map((g) => [g.key, collapse])));
+
 
   async function applyResult(bet: Bet, status: BetStatus) {
     setSavingId(bet.id);
