@@ -3,6 +3,7 @@ import { Link, useNavigate, useRouterState } from "@tanstack/react-router";
 import logoUrl from "@/assets/vandeir-logo.png";
 import {
   BookOpen,
+  CalendarCheck,
   ClipboardList,
   LayoutDashboard,
   LineChart,
@@ -29,7 +30,8 @@ import {
   SidebarMenuItem,
 } from "@/components/ui/sidebar";
 import { useAuth } from "@/lib/auth";
-import { useLookup, useProfile } from "@/lib/queries";
+import { useBets, useLookup, useProfile } from "@/lib/queries";
+import { spToday } from "@/lib/period";
 import {
   SidebarGroupLabel,
 } from "@/components/ui/sidebar";
@@ -39,6 +41,7 @@ const groups = [
     label: "Operação",
     items: [
       { to: "/dashboard", label: "Dashboard", icon: LayoutDashboard },
+      { to: "/pendentes-hoje", label: "Pendentes de hoje", icon: CalendarCheck },
       { to: "/apostas", label: "Apostas", icon: TrendingUp },
       { to: "/bancas", label: "Bancas", icon: WalletCards },
       { to: "/financeiro", label: "Financeiro", icon: Wallet },
@@ -71,6 +74,10 @@ export function AppSidebar() {
   const { data: bookmakers = [] } = useLookup("bookmakers");
   const { data: sports = [] } = useLookup("sports");
   const { data: bankrolls = [] } = useLookup("bankrolls");
+  const { data: bets = [] } = useBets();
+  const pendingToday = bets.filter(
+    (bet) => bet.bet_date === spToday() && bet.status === "pendente",
+  ).length;
   const displayName = profile?.display_name?.trim() || user?.email?.split("@")[0] || "Apostador";
 
   return (
@@ -141,6 +148,18 @@ export function AppSidebar() {
                         <Link to={to} className="flex items-center gap-3 px-3">
                           <Icon className="h-5 w-5" />
                           <span className="text-sm font-semibold">{label}</span>
+                          {to === "/pendentes-hoje" && pendingToday > 0 && (
+                            <span
+                              aria-label={`${pendingToday} apostas pendentes hoje`}
+                              className={`ml-auto rounded-full px-2 py-0.5 text-[10px] font-bold group-data-[collapsible=icon]:hidden ${
+                                isActive
+                                  ? "bg-white/25 text-white"
+                                  : "bg-emerald-100 text-emerald-700 dark:bg-emerald-500/20 dark:text-emerald-300"
+                              }`}
+                            >
+                              {pendingToday}
+                            </span>
+                          )}
                         </Link>
                       </SidebarMenuButton>
                     </SidebarMenuItem>
