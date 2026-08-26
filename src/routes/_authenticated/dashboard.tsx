@@ -223,7 +223,14 @@ function Dashboard() {
   const streak = useMemo(() => streaks(filtered), [filtered]);
   const dd = useMemo(() => drawdown(filtered), [filtered]);
 
-  const secondaryKpis = [
+  // Pendentes de hoje (mesma base já carregada, sem consulta extra).
+  const pendingToday = useMemo(() => {
+    const todayStr = spToday();
+    return bets.filter((b) => b.bet_date === todayStr && b.status === "pendente").length;
+  }, [bets]);
+
+  const secondaryKpis: { label: string; value: string; hint: string; to?: "/pendentes-hoje" }[] = [
+
     {
       label: "Taxa de acerto",
       value: formatPercent(stats.hitRate),
