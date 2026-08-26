@@ -422,14 +422,20 @@ function PendentesHojePage() {
                 aria-expanded={open}
                 className="flex w-full items-center justify-between gap-3 px-4 py-3 text-left hover:bg-slate-50 dark:hover:bg-zinc-800/60"
               >
-                <span className="flex min-w-0 items-center gap-2">
+                <span className="flex min-w-0 flex-wrap items-center gap-2">
                   <Badge variant="secondary" className="uppercase">
                     {group.name}
                   </Badge>
                   <span className="text-sm text-slate-500 dark:text-zinc-400">
                     {group.rows.length} aposta(s)
                   </span>
+                  {group.multiples > 0 && (
+                    <span className="text-xs font-semibold text-blue-700 dark:text-blue-300">
+                      {group.multiples} múltiplas
+                    </span>
+                  )}
                 </span>
+
                 <span className="flex shrink-0 items-center gap-2 text-xs text-slate-500 dark:text-zinc-400">
                   Exposição{" "}
                   <strong className="text-slate-900 dark:text-white">
