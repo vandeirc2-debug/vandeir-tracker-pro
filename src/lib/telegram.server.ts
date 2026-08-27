@@ -1,6 +1,9 @@
 // Server-only helpers for the Telegram bot integration.
 import { createHash, timingSafeEqual } from "crypto";
-import { parseBetFromImageWithVerification } from "@/lib/bet-image-parser.server";
+import {
+  parseBetFromImageWithVerification,
+  type ParsedImageBet,
+} from "@/lib/bet-image-parser.server";
 
 function botToken(): string | undefined {
   return process.env["TELEGRAM_BOT_TOKEN"];
@@ -106,17 +109,7 @@ export async function downloadPhotoAsDataUrl(fileId: string): Promise<string> {
   return `data:${mimeType};base64,${bytes.toString("base64")}`;
 }
 
-export type ParsedBet = {
-  date: string | null;
-  bookmaker: string | null;
-  tipster: string | null;
-  sport: string | null;
-  entry: string | null;
-  market: string | null;
-  odds: number | null;
-  stake: number | null;
-  potential_return: number | null;
-};
+export type ParsedBet = ParsedImageBet;
 
 export async function parseBetFromImage(
   dataUrl: string,
