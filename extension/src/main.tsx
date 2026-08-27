@@ -150,7 +150,8 @@ function App() {
     applyTheme(resolveTheme(themePreference, systemPrefersDark()));
     if (themePreference !== "system" || typeof window.matchMedia !== "function") return;
     const media = window.matchMedia("(prefers-color-scheme: dark)");
-    const onChange = (event: MediaQueryListEvent) => applyTheme(resolveTheme("system", event.matches));
+    const onChange = (event: MediaQueryListEvent) =>
+      applyTheme(resolveTheme("system", event.matches));
     media.addEventListener("change", onChange);
     return () => media.removeEventListener("change", onChange);
   }, [themePreference]);
@@ -439,7 +440,6 @@ function App() {
       </div>
     </div>
   );
-
 
   const errorBox = error ? <div className="alert error">{error}</div> : null;
 

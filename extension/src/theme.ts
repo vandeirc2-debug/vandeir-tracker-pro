@@ -9,7 +9,10 @@ export const THEME_OPTIONS: { value: ThemePreference; label: string }[] = [
 ];
 
 /** Preferência + estado do sistema => tema efetivo (função pura, testável). */
-export function resolveTheme(preference: ThemePreference, systemPrefersDark: boolean): ResolvedTheme {
+export function resolveTheme(
+  preference: ThemePreference,
+  systemPrefersDark: boolean,
+): ResolvedTheme {
   if (preference === "light") return "light";
   if (preference === "dark") return "dark";
   return systemPrefersDark ? "dark" : "light";

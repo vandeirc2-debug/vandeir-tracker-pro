@@ -22,7 +22,10 @@ describe("resolveTheme", () => {
 
 describe("applyTheme", () => {
   it("escreve data-theme e color-scheme no elemento", () => {
-    const el = { attrs: {} as Record<string, string>, style: { colorScheme: "" } } as unknown as HTMLElement & {
+    const el = {
+      attrs: {} as Record<string, string>,
+      style: { colorScheme: "" },
+    } as unknown as HTMLElement & {
       attrs: Record<string, string>;
     };
     (el as unknown as { setAttribute: (k: string, v: string) => void }).setAttribute = (k, v) => {
