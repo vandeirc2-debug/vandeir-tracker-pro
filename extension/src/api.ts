@@ -149,6 +149,11 @@ export async function confirm(
       odd: bet.odd,
       stake: bet.stake,
       bankroll: bet.bankroll,
+      oddBase: bet.oddBase ?? null,
+      boostPercent: bet.boostPercent ?? null,
+      boostAmount: bet.boostAmount ?? null,
+      potentialReturn: bet.potentialReturn ?? null,
+      boostLabel: bet.boostLabel ?? null,
     },
     force,
   };

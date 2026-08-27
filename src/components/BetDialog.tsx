@@ -47,6 +47,16 @@ function resolveFinalOdd(raw: unknown): number | null {
   return Number.isFinite(last) && last > 1 ? last : null;
 }
 
+function fmtOdd(value: number | null | undefined): string {
+  return value == null ? "—" : value.toFixed(2).replace(".", ",");
+}
+
+function fmtBrl(value: number | null | undefined): string {
+  return value == null
+    ? "—"
+    : value.toLocaleString("pt-BR", { style: "currency", currency: "BRL" });
+}
+
 const NONE = "__none__";
 
 type Props = {
@@ -103,6 +113,7 @@ export function BetDialog({
   bankrolls,
 }: Props) {
   const [form, setForm] = useState<FormState>(emptyForm());
+  const [boost, setBoost] = useState<ScannedBet | null>(null);
   const save = useSaveBet();
   const createTipster = useCreateLookup("tipsters");
   const createBookmaker = useCreateLookup("bookmakers");
@@ -111,6 +122,7 @@ export function BetDialog({
 
   useEffect(() => {
     if (!open) return;
+    setBoost(null);
     setForm(
       bet
         ? {
@@ -138,6 +150,7 @@ export function BetDialog({
 
   function applyScan(scanned: ScannedBet) {
     const finalOdd = resolveFinalOdd(scanned.odd);
+    setBoost(scanned);
     setForm((previous) => {
       const next = { ...previous };
       if (scanned.bet_date && /^\d{4}-\d{2}-\d{2}$/.test(scanned.bet_date)) {
@@ -162,6 +175,12 @@ export function BetDialog({
     });
     if (finalOdd === null) {
       toast.warning("Não consegui identificar a odd com segurança. Preencha a odd manualmente.");
+    }
+    if (scanned.needs_review) {
+      toast.warning(
+        scanned.review_warnings?.[0] ??
+          "Revise a odd: a promoção do print não pôde ser confirmada com segurança.",
+      );
     }
   }
 
@@ -230,6 +249,36 @@ export function BetDialog({
 
         <form className="grid gap-x-4 gap-y-4 pt-1 sm:grid-cols-2" onSubmit={submit}>
           {!bet && <BetImageScan onScanned={applyScan} />}
+          {boost && (boost.boost_label || boost.boost_percent || boost.boost_amount) && (
+            <div className="rounded-xl border border-border bg-muted/40 p-3 text-sm sm:col-span-2">
+              <p className="kt-eyebrow mb-2">{boost.boost_label ?? "Promoção de odds detectada"}</p>
+              <div className="grid gap-1 sm:grid-cols-2">
+                <span className="text-muted-foreground">
+                  Odd base: <strong className="text-foreground">{fmtOdd(boost.odd_base)}</strong>
+                </span>
+                <span className="text-muted-foreground">
+                  Aumento:{" "}
+                  <strong className="text-foreground">
+                    {boost.boost_percent != null ? `${boost.boost_percent}%` : "—"}
+                    {boost.boost_amount != null ? ` / ${fmtBrl(boost.boost_amount)}` : ""}
+                  </strong>
+                </span>
+                <span className="text-muted-foreground">
+                  Retorno total:{" "}
+                  <strong className="text-foreground">{fmtBrl(boost.potential_return)}</strong>
+                </span>
+                <span className="font-bold text-emerald-600 dark:text-emerald-300">
+                  Odd efetiva a registrar: {fmtOdd(resolveFinalOdd(boost.odd))}
+                </span>
+              </div>
+              {boost.needs_review && (
+                <p className="mt-2 text-xs font-semibold text-amber-600 dark:text-amber-300">
+                  {boost.review_warnings?.[0] ??
+                    "Revise manualmente: não confirmei a regra desta promoção."}
+                </p>
+              )}
+            </div>
+          )}
           <div className="space-y-1.5">
             <Label htmlFor="bet-date" className="kt-eyebrow">
               Data da aposta

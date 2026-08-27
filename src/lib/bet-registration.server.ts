@@ -73,6 +73,12 @@ export type BetRegistrationInput = {
   tipster: string | null;
   sport: string | null;
   bankroll: string | null;
+  /** Detalhes auditáveis de promoções (odds turbinadas), opcionais. */
+  oddBase?: number | null;
+  boostPercent?: number | null;
+  boostAmount?: number | null;
+  potentialReturn?: number | null;
+  boostLabel?: string | null;
 };
 
 /** Valida o mínimo necessário para gravar: entrada, odd e stake. */

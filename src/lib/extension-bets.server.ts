@@ -48,6 +48,15 @@ export type ExtensionBetDraft = {
   odd: number | null;
   stake: number | null;
   bankroll: string | null;
+  /** Detalhes da promoção de odds lida no print (só exibição/auditoria). */
+  oddBase?: number | null;
+  boostPercent?: number | null;
+  boostAmount?: number | null;
+  potentialReturn?: number | null;
+  boostLabel?: string | null;
+  boostConfidence?: number | null;
+  needsReview?: boolean;
+  reviewWarnings?: string[];
 };
 
 /** Converte a resposta do parser (que usa `odds`) para o formato interno. */
@@ -61,6 +70,14 @@ export function toExtensionDraft(
     market?: string | null;
     odds?: number | null;
     stake?: number | null;
+    odd_base?: number | null;
+    boost_percent?: number | null;
+    boost_amount?: number | null;
+    potential_return?: number | null;
+    boost_label?: string | null;
+    boost_confidence?: number | null;
+    needs_review?: boolean;
+    review_warnings?: string[];
   },
   fallbackDate: string = saoPauloDate(),
 ): ExtensionBetDraft {
@@ -74,6 +91,14 @@ export function toExtensionDraft(
     odd: parsed.odds ?? null,
     stake: parsed.stake ?? null,
     bankroll: null,
+    oddBase: parsed.odd_base ?? null,
+    boostPercent: parsed.boost_percent ?? null,
+    boostAmount: parsed.boost_amount ?? null,
+    potentialReturn: parsed.potential_return ?? null,
+    boostLabel: parsed.boost_label ?? null,
+    boostConfidence: parsed.boost_confidence ?? 0,
+    needsReview: parsed.needs_review ?? false,
+    reviewWarnings: parsed.review_warnings ?? [],
   };
 }
 
@@ -88,6 +113,11 @@ export function draftToRegistrationInput(draft: ExtensionBetDraft): BetRegistrat
     tipster: draft.tipster,
     sport: draft.sport,
     bankroll: draft.bankroll,
+    oddBase: draft.oddBase ?? null,
+    boostPercent: draft.boostPercent ?? null,
+    boostAmount: draft.boostAmount ?? null,
+    potentialReturn: draft.potentialReturn ?? null,
+    boostLabel: draft.boostLabel ?? null,
   };
 }
 
@@ -114,6 +144,11 @@ export const confirmBetSchema = z.object({
   odd: z.number().finite().gt(1, "A odd deve ser maior que 1.").max(10000),
   stake: z.number().finite().gt(0, "A stake deve ser maior que zero.").max(10_000_000),
   bankroll: optionalText,
+  oddBase: z.number().finite().positive().max(10000).nullable().optional(),
+  boostPercent: z.number().finite().min(0).max(1000).nullable().optional(),
+  boostAmount: z.number().finite().max(10_000_000).nullable().optional(),
+  potentialReturn: z.number().finite().min(0).max(10_000_000).nullable().optional(),
+  boostLabel: optionalText,
 });
 
 export const confirmPayloadSchema = z.object({
@@ -338,6 +373,11 @@ export async function confirmExtensionBet(
     tipster: bet.tipster,
     sport: bet.sport,
     bankroll: bet.bankroll,
+    oddBase: bet.oddBase ?? null,
+    boostPercent: bet.boostPercent ?? null,
+    boostAmount: bet.boostAmount ?? null,
+    potentialReturn: bet.potentialReturn ?? null,
+    boostLabel: bet.boostLabel ?? null,
   };
 
   const reasons = await findDuplicateReasons(admin as never, userId, input, {

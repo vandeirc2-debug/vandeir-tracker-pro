@@ -75,6 +75,9 @@ export type Database = {
           bankroll_id: string | null
           bet_date: string
           bookmaker_id: string | null
+          boost_amount: number | null
+          boost_label: string | null
+          boost_percent: number | null
           competition: string | null
           created_at: string
           entry: string
@@ -82,6 +85,8 @@ export type Database = {
           market: string | null
           notes: string | null
           odd: number
+          odd_base: number | null
+          potential_return: number | null
           profit: number
           source: string
           sport_id: string | null
@@ -96,6 +101,9 @@ export type Database = {
           bankroll_id?: string | null
           bet_date?: string
           bookmaker_id?: string | null
+          boost_amount?: number | null
+          boost_label?: string | null
+          boost_percent?: number | null
           competition?: string | null
           created_at?: string
           entry: string
@@ -103,6 +111,8 @@ export type Database = {
           market?: string | null
           notes?: string | null
           odd?: number
+          odd_base?: number | null
+          potential_return?: number | null
           profit?: number
           source?: string
           sport_id?: string | null
@@ -117,6 +127,9 @@ export type Database = {
           bankroll_id?: string | null
           bet_date?: string
           bookmaker_id?: string | null
+          boost_amount?: number | null
+          boost_label?: string | null
+          boost_percent?: number | null
           competition?: string | null
           created_at?: string
           entry?: string
@@ -124,6 +137,8 @@ export type Database = {
           market?: string | null
           notes?: string | null
           odd?: number
+          odd_base?: number | null
+          potential_return?: number | null
           profit?: number
           source?: string
           sport_id?: string | null
