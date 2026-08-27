@@ -94,6 +94,17 @@ export function ExtensionCard() {
           {loading ? "Gerando..." : "Gerar código de conexão"}
         </Button>
 
+        <Button variant="outline" className="w-full font-semibold h-11" onClick={download}>
+          <Download className="h-4 w-4 mr-2" />
+          Baixar versão atualizada (.zip)
+        </Button>
+        <p className="text-[11px] text-slate-500">
+          Depois de baixar: descompacte, abra <code>chrome://extensions</code>, ative o Modo de
+          desenvolvedor e clique em “Carregar sem compactação” (ou em “Atualizar” se já estava
+          instalada) para receber as melhorias.
+        </p>
+
+
         {code && (
           <div className="rounded-lg border border-emerald-200 bg-emerald-50 p-3 space-y-2">
             <div className="flex items-center justify-between gap-2">
