@@ -514,12 +514,34 @@ function App() {
           </div>
           <div className="field">
             <label htmlFor="bookmaker">Casa</label>
+            {detection && detection.name === bet.bookmaker ? (
+              <div className="alert ok" style={{ marginTop: 0, marginBottom: 6 }}>
+                Casa reconhecida: <strong>{detection.name}</strong>
+                {detection.matchedValue ? ` · ${detection.matchedValue}` : ""}
+              </div>
+            ) : null}
             <input
               id="bookmaker"
+              list="bookmaker-options"
+              autoComplete="off"
+              placeholder="Buscar casa cadastrada"
               className={bet.bookmaker ? "" : "missing"}
               value={bet.bookmaker ?? ""}
-              onChange={(e) => updateBet({ bookmaker: textOrNull(e.target.value) })}
+              onChange={(e) => {
+                bookmakerTouched.current = true;
+                updateBet({ bookmaker: textOrNull(e.target.value) });
+              }}
             />
+            <datalist id="bookmaker-options">
+              {bookmakerOptions.map((name) => (
+                <option key={name} value={name} />
+              ))}
+            </datalist>
+            {selectedAliases.length > 0 ? (
+              <p className="hint" style={{ margin: "6px 0 0" }}>
+                Também reconhece: {selectedAliases.join(" · ")}
+              </p>
+            ) : null}
           </div>
           <div className="field">
             <label htmlFor="market">Mercado</label>
