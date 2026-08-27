@@ -592,7 +592,7 @@ function App() {
                 Aumento: {bet.boostPercent != null ? `${bet.boostPercent}%` : "—"}
                 {bet.boostAmount != null ? ` / ${fmtBrl(bet.boostAmount)}` : ""}
               </li>
-              <li>Retorno total: {fmtBrl(bet.potentialReturn)}</li>
+              <li>Retorno potencial: {fmtBrl(bet.potentialReturn)}</li>
               <li>
                 <strong>Odd efetiva a registrar: {fmtOdd(bet.odd)}</strong>
               </li>
