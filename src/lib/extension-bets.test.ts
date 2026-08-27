@@ -1,3 +1,4 @@
+import { randomUUID } from "crypto";
 import { describe, expect, it } from "vitest";
 import {
   confirmExtensionBet,
@@ -38,7 +39,7 @@ function makeDb() {
       if (op === "insert") {
         seq += 1;
         const created = {
-          id: `${table}-${seq}`,
+          id: randomUUID(),
           created_at: new Date().toISOString(),
           ...(payload ?? {}),
         };
