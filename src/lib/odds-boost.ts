@@ -107,10 +107,11 @@ export function resolveEffectiveOdd(input: BoostInput): BoostResolution {
   const percentAppliesToProfit = isBoostLabel(boostLabel)
     ? PROFIT_LABEL.test(foldLabel(boostLabel!)) || TURBO_LABEL.test(foldLabel(boostLabel!))
     : false;
-  const percentOnProfit =
+  const percentOnProfitExact =
     oddBase && boostPercent && percentAppliesToProfit
-      ? round2(1 + (oddBase - 1) * (1 + boostPercent / 100))
+      ? 1 + (oddBase - 1) * (1 + boostPercent / 100)
       : null;
+  const percentOnProfit = percentOnProfitExact !== null ? round2(percentOnProfitExact) : null;
 
 
   // Divergência material entre fontes: sinaliza revisão, sem conversão silenciosa.
