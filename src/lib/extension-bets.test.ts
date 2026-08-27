@@ -249,6 +249,25 @@ describe("confirmExtensionBet", () => {
     expect(tables["extension_bet_drafts"]![0]!["status"]).toBe("confirmed");
   });
 
+  it("preserva a banca editada manualmente no formulário", async () => {
+    const { admin, tables } = makeDb();
+    const defaultId = setDefaultBankroll(tables, "user-1", "Banca Principal");
+    const scan = await scanExtensionBet(admin, "user-1", PNG, scanDeps);
+    expect(scan.bet.bankroll).toBe("Banca Principal");
+
+    await confirmExtensionBet(admin, "user-1", {
+      draftId: scan.draftId,
+      bet: { ...reviewedBet, bankroll: "Banca Reserva" },
+    });
+
+    const bet = tables["bets"]![0]!;
+    const bankroll = tables["bankrolls"]!.find((row) => row["id"] === bet["bankroll_id"]);
+    expect(bankroll?.["name"]).toBe("Banca Reserva");
+    expect(bet["bankroll_id"]).not.toBe(defaultId);
+  });
+
+
+
   it("recusa rascunho de outro usuário", async () => {
     const { admin } = makeDb();
     const scan = await scanExtensionBet(admin, "user-1", PNG, scanDeps);
