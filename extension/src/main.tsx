@@ -69,7 +69,6 @@ async function readActiveTab(): Promise<PageContext> {
   }
 }
 
-
 type Stage = "loading" | "connect" | "ready" | "scanning" | "review" | "saving" | "success";
 
 const EMPTY_BET: BetDraft = {
@@ -197,7 +196,6 @@ function App() {
       }
     })();
   }, []);
-
 
   const acceptFile = useCallback(
     async (file: File) => {

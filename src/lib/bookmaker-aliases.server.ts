@@ -41,16 +41,7 @@ export const GENERIC_BOOKMAKER_NAMES = [
 const GENERIC_KEYS = new Set(GENERIC_BOOKMAKER_NAMES.map((name) => normalizeName(name)));
 
 /** Palavras comuns de sites de aposta: nunca identificam a casa sozinhas. */
-const AMBIGUOUS_KEYS = new Set([
-  "bet",
-  "aposta",
-  "esporte",
-  "sport",
-  "casa",
-  "cassino",
-  "casino",
-]);
-
+const AMBIGUOUS_KEYS = new Set(["bet", "aposta", "esporte", "sport", "casa", "cassino", "casino"]);
 
 export function isGenericBookmakerName(name: string | null | undefined): boolean {
   const key = normalizeName(name ?? "");
@@ -122,7 +113,8 @@ export function resolveBookmakerFrom(
       const key = normalizeName(row.name);
       if (!key || key.length < 3 || AMBIGUOUS_KEYS.has(key)) return false;
       return labels.some(
-        (label) => label === key || (key.length >= 5 && label.length >= key.length && label.includes(key)),
+        (label) =>
+          label === key || (key.length >= 5 && label.length >= key.length && label.includes(key)),
       );
     });
     if (brandHits.length === 1) {
