@@ -549,39 +549,37 @@ async function saveDraftBet(
   }
 
   const prefs = await getFullPrefs(admin, userId);
-  const bookmakerId = (await resolveLookup(admin, "bookmakers", userId, payload.bookmaker)) ?? prefs.last_bookmaker_id;
-  const tipsterId = (await resolveLookup(admin, "tipsters", userId, payload.tipster)) ?? prefs.last_tipster_id;
-  const bankrollId = (await resolveLookup(admin, "bankrolls", userId, payload.bankroll)) ?? prefs.last_bankroll_id;
-  const sportId = await resolveLookup(admin, "sports", userId, normalizeSportForStorage(payload.sport));
+  const result = await insertBet(admin, userId, payload, {
+    source: "telegram",
+    telegramFileUniqueId: draft.file_unique_id,
+    fallbacks: {
+      bookmakerId: prefs.last_bookmaker_id,
+      tipsterId: prefs.last_tipster_id,
+      bankrollId: prefs.last_bankroll_id,
+    },
+  });
 
-  const { data: bet, error } = await admin
-    .from("bets")
-    .insert({
-      user_id: userId,
-      bet_date: payload.date ?? saoPauloDate(),
-      tipster_id: tipsterId,
-      bookmaker_id: bookmakerId,
-      sport_id: sportId,
-      bankroll_id: bankrollId,
-      entry: payload.entry,
-      market: payload.market,
-      odd: payload.odd,
-      stake: payload.stake,
-      status: "pendente" as never,
-      source: "telegram",
-      telegram_file_unique_id: draft.file_unique_id,
-    })
-    .select("id, bet_date, entry, market, odd, stake, status, profit, tipster_id, bookmaker_id, sport_id, bankroll_id")
-    .single();
-
-  if (error || !bet) {
-    console.error("[SUPABASE] Erro ao salvar aposta do rascunho:", error);
+  if (!result.ok) {
+    console.error("[SUPABASE] Erro ao salvar aposta do rascunho:", result.error);
     if (draft.job_id) {
-      await admin.from("telegram_jobs").update({ status: "error", error: error?.message ?? "falha ao salvar" }).eq("id", draft.job_id);
+      await admin.from("telegram_jobs").update({ status: "error", error: result.error }).eq("id", draft.job_id);
     }
     await sendMessage(chatId, "⚠️ Não consegui salvar a aposta. Use o botão Tentar novamente na fila (/fila).");
     return;
   }
+
+  const bet = result.bet as {
+    id: string;
+    bet_date: string;
+    entry: string;
+    market: string | null;
+    odd: number;
+    stake: number;
+    status: string;
+    profit: number;
+  };
+  const { bookmakerId, tipsterId, bankrollId } = result.lookups;
+
 
   await admin
     .from("telegram_prefs")
