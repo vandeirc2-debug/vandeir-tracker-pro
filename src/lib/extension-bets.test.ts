@@ -266,8 +266,6 @@ describe("confirmExtensionBet", () => {
     expect(bet["bankroll_id"]).not.toBe(defaultId);
   });
 
-
-
   it("recusa rascunho de outro usuário", async () => {
     const { admin } = makeDb();
     const scan = await scanExtensionBet(admin, "user-1", PNG, scanDeps);
