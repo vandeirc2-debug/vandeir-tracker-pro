@@ -54,7 +54,7 @@ async function readActiveTab(): Promise<PageContext> {
         });
         const signals = result?.result as Partial<PageSignals> | undefined;
         if (signals) {
-          context.title = signals.title ?? context.title;
+          context.title = signals.title ?? context.title ?? null;
           context.siteName = signals.siteName ?? null;
           context.appName = signals.appName ?? null;
           context.text = signals.text ?? null;
