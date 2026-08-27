@@ -60,6 +60,8 @@ function App() {
   const [imageDataUrl, setImageDataUrl] = useState<string | null>(null);
   const [draftId, setDraftId] = useState<string | null>(null);
   const [bet, setBet] = useState<BetDraft>(EMPTY_BET);
+  // "default" = igual ao site: bankroll_id null, sem criar banca "Banca padrão".
+  const [bankrollMode, setBankrollMode] = useState<"default" | "other">("default");
   const [savedBet, setSavedBet] = useState<Record<string, unknown> | null>(null);
   const [dragOver, setDragOver] = useState(false);
   const fileRef = useRef<HTMLInputElement>(null);
@@ -87,7 +89,10 @@ function App() {
       if (saved) {
         setImageDataUrl(saved.imageDataUrl);
         setDraftId(saved.draftId);
-        if (saved.bet) setBet(saved.bet);
+        if (saved.bet) {
+          setBet(saved.bet);
+          setBankrollMode(saved.bet.bankroll ? "other" : "default");
+        }
         setStage(saved.stage === "review" && saved.bet ? "review" : "ready");
         return;
       }
@@ -108,6 +113,7 @@ function App() {
       setImageDataUrl(dataUrl);
       setDraftId(null);
       setBet(EMPTY_BET);
+      setBankrollMode("default");
       setStage("ready");
       await persist({ imageDataUrl: dataUrl, stage: "ready" });
     },
@@ -137,6 +143,7 @@ function App() {
         setImageDataUrl(null);
         setDraftId(null);
         setBet(EMPTY_BET);
+        setBankrollMode("default");
         setStage("connect");
         setError(err.message);
         return;
@@ -178,6 +185,7 @@ function App() {
     setImageDataUrl(null);
     setDraftId(null);
     setBet(EMPTY_BET);
+    setBankrollMode("default");
     setDuplicateReasons(null);
     setError(null);
     setStage("connect");
@@ -192,6 +200,7 @@ function App() {
       const result = await api.scan(imageDataUrl);
       setDraftId(result.draftId);
       setBet({ ...EMPTY_BET, ...result.bet });
+      setBankrollMode(result.bet.bankroll ? "other" : "default");
       if (result.duplicate && result.duplicateReasons.length) {
         setDuplicateReasons(result.duplicateReasons);
       }
@@ -233,6 +242,7 @@ function App() {
     setImageDataUrl(null);
     setDraftId(null);
     setBet(EMPTY_BET);
+    setBankrollMode("default");
     setDuplicateReasons(null);
     setError(null);
     await clearDraftState();
@@ -472,14 +482,30 @@ function App() {
           </div>
           <div className="grid2">
             <div className="field">
-              <label htmlFor="bankroll">Banca</label>
-              <input
-                id="bankroll"
-                className={bet.bankroll ? "" : "missing"}
-                value={bet.bankroll ?? ""}
-                onChange={(e) => updateBet({ bankroll: textOrNull(e.target.value) })}
-              />
+              <label htmlFor="bankroll-mode">Banca</label>
+              <select
+                id="bankroll-mode"
+                value={bankrollMode}
+                onChange={(e) => {
+                  const mode = e.target.value === "other" ? "other" : "default";
+                  setBankrollMode(mode);
+                  if (mode === "default") updateBet({ bankroll: null });
+                }}
+              >
+                <option value="default">Banca padrão</option>
+                <option value="other">Outra banca</option>
+              </select>
+              {bankrollMode === "other" ? (
+                <input
+                  id="bankroll"
+                  style={{ marginTop: 6 }}
+                  placeholder="Nome da banca"
+                  value={bet.bankroll ?? ""}
+                  onChange={(e) => updateBet({ bankroll: textOrNull(e.target.value) })}
+                />
+              ) : null}
             </div>
+
             <div className="field">
               <label htmlFor="date">Data</label>
               <input
