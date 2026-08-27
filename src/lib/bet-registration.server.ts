@@ -231,6 +231,7 @@ export async function insertBet(
       tipsterId?: string | null;
       bankrollId?: string | null;
     };
+    bookmakerContext?: BookmakerContext;
   },
 ): Promise<InsertBetResult> {
   const validation = validateBetInput(input);
@@ -242,7 +243,13 @@ export async function insertBet(
     };
   }
 
-  const lookups = await resolveBetLookups(admin, userId, input, options.fallbacks);
+  const lookups = await resolveBetLookups(
+    admin,
+    userId,
+    input,
+    options.fallbacks,
+    options.bookmakerContext,
+  );
 
   const { data: bet, error } = await admin
     .from("bets")
