@@ -18,13 +18,26 @@ import type { Detection, LookupBookmaker } from "./bookmaker-detection";
 import type { BetDraft, DraftState } from "./types";
 import "./styles.css";
 
-type PageContext = { hostname: string | null; title: string | null };
+type PageContext = PageSignals;
 
-/** Lê apenas host e título da aba ativa, com activeTab (sem content script fixo). */
+/** Sinais curtos de marca lidos na aba ativa (nunca o conteúdo inteiro da página). */
+function collectBrandSignals() {
+  const meta = (selector: string): string | null =>
+    document.querySelector<HTMLMetaElement>(selector)?.content?.slice(0, 120) ?? null;
+  return {
+    title: document.title?.slice(0, 200) ?? null,
+    siteName: meta('meta[property="og:site_name"]'),
+    appName: meta('meta[name="application-name"]'),
+    text: (document.body?.innerText ?? "").replace(/\s+/g, " ").trim().slice(0, 800) || null,
+  };
+}
+
+/** Lê host, título e sinais curtos de marca da aba ativa (activeTab + scripting). */
 async function readActiveTab(): Promise<PageContext> {
+  const empty: PageContext = { hostname: null, title: null };
   try {
     const [tab] = await chrome.tabs.query({ active: true, currentWindow: true });
-    if (!tab?.url) return { hostname: null, title: null };
+    if (!tab?.url) return empty;
     let hostname: string | null = null;
     try {
       const url = new URL(tab.url);
@@ -32,11 +45,30 @@ async function readActiveTab(): Promise<PageContext> {
     } catch {
       hostname = null;
     }
-    return { hostname, title: tab.title ?? null };
+    const context: PageContext = { hostname, title: tab.title ?? null };
+    if (hostname && typeof tab.id === "number") {
+      try {
+        const [result] = await chrome.scripting.executeScript({
+          target: { tabId: tab.id },
+          func: collectBrandSignals,
+        });
+        const signals = result?.result as Partial<PageSignals> | undefined;
+        if (signals) {
+          context.title = signals.title ?? context.title;
+          context.siteName = signals.siteName ?? null;
+          context.appName = signals.appName ?? null;
+          context.text = signals.text ?? null;
+        }
+      } catch {
+        // Página bloqueada (chrome://, store): segue apenas com host e título.
+      }
+    }
+    return context;
   } catch {
-    return { hostname: null, title: null };
+    return empty;
   }
 }
+
 
 type Stage = "loading" | "connect" | "ready" | "scanning" | "review" | "saving" | "success";
 
