@@ -1,0 +1,56 @@
+export type BetDraft = {
+  date: string | null;
+  bookmaker: string | null;
+  tipster: string | null;
+  sport: string | null;
+  entry: string | null;
+  market: string | null;
+  odd: number | null;
+  stake: number | null;
+  bankroll: string | null;
+};
+
+export type ScanResponse = {
+  draftId: string;
+  bet: BetDraft;
+  duplicate: boolean;
+  duplicateReasons: string[];
+};
+
+export type ConfirmResponse = {
+  bet: Record<string, unknown>;
+};
+
+export type PairResponse = {
+  token: string;
+  expiresAt: string | null;
+};
+
+export type ApiFailure = {
+  status: number;
+  message: string;
+  code?: string;
+  reasons?: string[];
+};
+
+export class ApiError extends Error {
+  readonly status: number;
+  readonly code?: string;
+  readonly reasons?: string[];
+
+  constructor(failure: ApiFailure) {
+    super(failure.message);
+    this.name = "ApiError";
+    this.status = failure.status;
+    if (failure.code) this.code = failure.code;
+    if (failure.reasons) this.reasons = failure.reasons;
+  }
+}
+
+/** Estado temporário do fluxo, guardado em chrome.storage.session. */
+export type DraftState = {
+  imageDataUrl: string;
+  draftId: string | null;
+  bet: BetDraft | null;
+  stage: "ready" | "review";
+};
