@@ -192,27 +192,10 @@ async function resolveLookup(
   userId: string,
   name: string | null,
 ): Promise<string | null> {
-  const clean = name?.trim();
-  if (!clean) return null;
-  // Evita duplicidade: compara pela chave normalizada (sem acento/plural/pontuação).
-  const key = normalizeName(clean);
-  const { data: candidates } = await admin
-    .from(table)
-    .select("id, name")
-    .eq("user_id", userId);
-  const existing = (candidates ?? []).find((row) => normalizeName(row.name) === key);
-  if (existing?.id) return existing.id;
-  const { data: created, error } = await admin
-    .from(table)
-    .insert({ name: clean, user_id: userId })
-    .select("id")
-    .single();
-  if (error) {
-    console.error(`resolveLookup(${table}) failed: ${error.message}`);
-    return null;
-  }
-  return created?.id ?? null;
+  // Regra compartilhada com a base de registro de apostas (server-only).
+  return resolveLookupId(admin, table, userId, name);
 }
+
 
 async function getPrefs(admin: SupabaseAdmin, userId: string): Promise<Prefs> {
   const { data } = await admin
