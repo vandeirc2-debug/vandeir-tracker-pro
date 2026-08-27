@@ -152,7 +152,28 @@ describe("toExtensionDraft", () => {
   });
 });
 
+/** Configura a banca padrão do usuário na mesma fonte usada pelo sistema. */
+function setDefaultBankroll(tables: Record<string, Row[]>, userId: string, name: string) {
+  const id = randomUUID();
+  (tables["bankrolls"] ??= []).push({ id, user_id: userId, name });
+  (tables["telegram_prefs"] ??= []).push({ user_id: userId, last_bankroll_id: id });
+  return id;
+}
+
 describe("scanExtensionBet", () => {
+  it("preenche a banca padrão do usuário no rascunho", async () => {
+    const { admin, tables } = makeDb();
+    setDefaultBankroll(tables, "user-1", "Banca Principal");
+    const result = await scanExtensionBet(admin, "user-1", PNG, scanDeps);
+    expect(result.bet.bankroll).toBe("Banca Principal");
+  });
+
+  it("deixa a banca vazia quando o usuário não tem banca padrão", async () => {
+    const { admin } = makeDb();
+    const result = await scanExtensionBet(admin, "user-1", PNG, scanDeps);
+    expect(result.bet.bankroll).toBeNull();
+  });
+
   it("cria rascunho com hash e expiração de 30 minutos", async () => {
     const { admin, tables } = makeDb();
     const result = await scanExtensionBet(admin, "user-1", PNG, scanDeps);
