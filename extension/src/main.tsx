@@ -324,6 +324,18 @@ function App() {
     await onRemove();
   };
 
+  const bookmakerOptions = useMemo(
+    () => lookups.map((row) => row.name).sort((a, b) => a.localeCompare(b, "pt-BR")),
+    [lookups],
+  );
+
+  const selectedAliases = useMemo(() => {
+    const current = (bet.bookmaker ?? "").trim().toLowerCase();
+    if (!current) return [];
+    const hit = lookups.find((row) => row.name.trim().toLowerCase() === current);
+    return (hit?.aliases ?? []).map((alias) => alias.value);
+  }, [lookups, bet.bookmaker]);
+
   const updateBet = (patch: Partial<BetDraft>) => {
     const next = { ...bet, ...patch };
     setBet(next);
