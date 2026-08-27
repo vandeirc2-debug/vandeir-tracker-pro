@@ -262,9 +262,13 @@ function App() {
     setDuplicateReasons(null);
     setStage("scanning");
     try {
-      const result = await api.scan(imageDataUrl);
+      const result = await api.scan(imageDataUrl, page);
       setDraftId(result.draftId);
-      setBet({ ...EMPTY_BET, ...result.bet });
+      // Casa: canônica do backend; senão a detectada na aba. Nunca sobrescreve edição manual.
+      const canonical =
+        result.bet.bookmaker ?? (bookmakerTouched.current ? bet.bookmaker : detection?.name) ?? null;
+      const next: BetDraft = { ...EMPTY_BET, ...result.bet, bookmaker: canonical };
+      setBet(next);
       setBankrollMode(result.bet.bankroll ? "other" : "default");
       if (result.duplicate && result.duplicateReasons.length) {
         setDuplicateReasons(result.duplicateReasons);
@@ -273,7 +277,7 @@ function App() {
       await persist({
         imageDataUrl,
         draftId: result.draftId,
-        bet: { ...EMPTY_BET, ...result.bet },
+        bet: next,
         stage: "review",
       });
     } catch (err) {
