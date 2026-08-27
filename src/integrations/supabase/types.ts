@@ -239,6 +239,7 @@ export type Database = {
           display_name: string | null
           id: string
           initial_bankroll: number
+          unit_value: number
           updated_at: string
         }
         Insert: {
@@ -248,6 +249,7 @@ export type Database = {
           display_name?: string | null
           id: string
           initial_bankroll?: number
+          unit_value?: number
           updated_at?: string
         }
         Update: {
@@ -257,6 +259,7 @@ export type Database = {
           display_name?: string | null
           id?: string
           initial_bankroll?: number
+          unit_value?: number
           updated_at?: string
         }
         Relationships: []
