@@ -47,6 +47,16 @@ function resolveFinalOdd(raw: unknown): number | null {
   return Number.isFinite(last) && last > 1 ? last : null;
 }
 
+function fmtOdd(value: number | null | undefined): string {
+  return value == null ? "—" : value.toFixed(2).replace(".", ",");
+}
+
+function fmtBrl(value: number | null | undefined): string {
+  return value == null
+    ? "—"
+    : value.toLocaleString("pt-BR", { style: "currency", currency: "BRL" });
+}
+
 const NONE = "__none__";
 
 type Props = {
