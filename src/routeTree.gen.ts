@@ -29,6 +29,7 @@ import { Route as ApiExtensionPairingCodeRouteImport } from './routes/api/extens
 import { Route as ApiExtensionRevokeRouteImport } from './routes/api/extension/revoke'
 import { Route as ApiTelegramReconnectRouteImport } from './routes/api/telegram/reconnect'
 import { Route as ApiTelegramRetryRouteImport } from './routes/api/telegram/retry'
+import { Route as ApiExtensionBetsConfirmRouteImport } from './routes/api/extension/bets/confirm'
 import { Route as ApiExtensionBetsScanRouteImport } from './routes/api/extension/bets/scan'
 import { Route as ApiPublicTelegramRemindersRouteImport } from './routes/api/public/telegram/reminders'
 import { Route as ApiPublicTelegramWebhookRouteImport } from './routes/api/public/telegram/webhook'
@@ -134,6 +135,11 @@ const ApiTelegramRetryRoute = ApiTelegramRetryRouteImport.update({
   path: '/api/telegram/retry',
   getParentRoute: () => rootRouteImport,
 } as any)
+const ApiExtensionBetsConfirmRoute = ApiExtensionBetsConfirmRouteImport.update({
+  id: '/api/extension/bets/confirm',
+  path: '/api/extension/bets/confirm',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const ApiExtensionBetsScanRoute = ApiExtensionBetsScanRouteImport.update({
   id: '/api/extension/bets/scan',
   path: '/api/extension/bets/scan',
@@ -172,6 +178,7 @@ export interface FileRoutesByFullPath {
   '/api/extension/revoke': typeof ApiExtensionRevokeRoute
   '/api/telegram/reconnect': typeof ApiTelegramReconnectRoute
   '/api/telegram/retry': typeof ApiTelegramRetryRoute
+  '/api/extension/bets/confirm': typeof ApiExtensionBetsConfirmRoute
   '/api/extension/bets/scan': typeof ApiExtensionBetsScanRoute
   '/api/public/telegram/reminders': typeof ApiPublicTelegramRemindersRoute
   '/api/public/telegram/webhook': typeof ApiPublicTelegramWebhookRoute
@@ -196,6 +203,7 @@ export interface FileRoutesByTo {
   '/api/extension/revoke': typeof ApiExtensionRevokeRoute
   '/api/telegram/reconnect': typeof ApiTelegramReconnectRoute
   '/api/telegram/retry': typeof ApiTelegramRetryRoute
+  '/api/extension/bets/confirm': typeof ApiExtensionBetsConfirmRoute
   '/api/extension/bets/scan': typeof ApiExtensionBetsScanRoute
   '/api/public/telegram/reminders': typeof ApiPublicTelegramRemindersRoute
   '/api/public/telegram/webhook': typeof ApiPublicTelegramWebhookRoute
@@ -222,6 +230,7 @@ export interface FileRoutesById {
   '/api/extension/revoke': typeof ApiExtensionRevokeRoute
   '/api/telegram/reconnect': typeof ApiTelegramReconnectRoute
   '/api/telegram/retry': typeof ApiTelegramRetryRoute
+  '/api/extension/bets/confirm': typeof ApiExtensionBetsConfirmRoute
   '/api/extension/bets/scan': typeof ApiExtensionBetsScanRoute
   '/api/public/telegram/reminders': typeof ApiPublicTelegramRemindersRoute
   '/api/public/telegram/webhook': typeof ApiPublicTelegramWebhookRoute
@@ -248,6 +257,7 @@ export interface FileRouteTypes {
     | '/api/extension/revoke'
     | '/api/telegram/reconnect'
     | '/api/telegram/retry'
+    | '/api/extension/bets/confirm'
     | '/api/extension/bets/scan'
     | '/api/public/telegram/reminders'
     | '/api/public/telegram/webhook'
@@ -272,6 +282,7 @@ export interface FileRouteTypes {
     | '/api/extension/revoke'
     | '/api/telegram/reconnect'
     | '/api/telegram/retry'
+    | '/api/extension/bets/confirm'
     | '/api/extension/bets/scan'
     | '/api/public/telegram/reminders'
     | '/api/public/telegram/webhook'
@@ -297,6 +308,7 @@ export interface FileRouteTypes {
     | '/api/extension/revoke'
     | '/api/telegram/reconnect'
     | '/api/telegram/retry'
+    | '/api/extension/bets/confirm'
     | '/api/extension/bets/scan'
     | '/api/public/telegram/reminders'
     | '/api/public/telegram/webhook'
@@ -312,6 +324,7 @@ export interface RootRouteChildren {
   ApiExtensionRevokeRoute: typeof ApiExtensionRevokeRoute
   ApiTelegramReconnectRoute: typeof ApiTelegramReconnectRoute
   ApiTelegramRetryRoute: typeof ApiTelegramRetryRoute
+  ApiExtensionBetsConfirmRoute: typeof ApiExtensionBetsConfirmRoute
   ApiExtensionBetsScanRoute: typeof ApiExtensionBetsScanRoute
   ApiPublicTelegramRemindersRoute: typeof ApiPublicTelegramRemindersRoute
   ApiPublicTelegramWebhookRoute: typeof ApiPublicTelegramWebhookRoute
@@ -459,6 +472,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ApiTelegramRetryRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/api/extension/bets/confirm': {
+      id: '/api/extension/bets/confirm'
+      path: '/api/extension/bets/confirm'
+      fullPath: '/api/extension/bets/confirm'
+      preLoaderRoute: typeof ApiExtensionBetsConfirmRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/api/extension/bets/scan': {
       id: '/api/extension/bets/scan'
       path: '/api/extension/bets/scan'
@@ -524,6 +544,7 @@ const rootRouteChildren: RootRouteChildren = {
   ApiExtensionRevokeRoute: ApiExtensionRevokeRoute,
   ApiTelegramReconnectRoute: ApiTelegramReconnectRoute,
   ApiTelegramRetryRoute: ApiTelegramRetryRoute,
+  ApiExtensionBetsConfirmRoute: ApiExtensionBetsConfirmRoute,
   ApiExtensionBetsScanRoute: ApiExtensionBetsScanRoute,
   ApiPublicTelegramRemindersRoute: ApiPublicTelegramRemindersRoute,
   ApiPublicTelegramWebhookRoute: ApiPublicTelegramWebhookRoute,
