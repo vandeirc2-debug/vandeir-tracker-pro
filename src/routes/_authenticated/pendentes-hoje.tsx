@@ -205,7 +205,7 @@ function PendentesHojePage() {
   const setAllGroups = (collapse: boolean) =>
     setClosed(Object.fromEntries(groups.map((g) => [g.key, collapse])));
 
-  async function applyResult(bet: Bet, status: BetStatus) {
+  async function applyResult(bet: Bet, status: BetStatus, profitOverride?: number) {
     setSavingId(bet.id);
     try {
       await saveBet.mutateAsync({
@@ -222,7 +222,8 @@ function PendentesHojePage() {
         stake: bet.stake,
         notes: bet.notes,
         status,
-        profit: profitForStatus(Number(bet.stake) || 0, Number(bet.odd) || 1, status),
+        profit:
+          profitOverride ?? profitForStatus(Number(bet.stake) || 0, Number(bet.odd) || 1, status),
       });
       toast.success(`${STATUS_LABEL[status]} registrado`, { description: bet.entry });
     } catch (err) {
@@ -234,9 +235,16 @@ function PendentesHojePage() {
     }
   }
 
-  const previewProfit = pending
-    ? profitForStatus(Number(pending.bet.stake) || 0, Number(pending.bet.odd) || 1, pending.status)
-    : 0;
+  const isCashout = pending?.status === "cashout";
+  const cashoutValue = Number(cashoutInput.replace(",", "."));
+  const cashoutValid = cashoutInput.trim() !== "" && Number.isFinite(cashoutValue);
+  const previewProfit = !pending
+    ? 0
+    : isCashout
+      ? cashoutValid
+        ? cashoutValue
+        : 0
+      : profitForStatus(Number(pending.bet.stake) || 0, Number(pending.bet.odd) || 1, pending.status);
 
   return (
     <div className="kt-page min-h-[calc(100vh-4rem)] w-full space-y-6 rounded-xl p-4 sm:p-8">
