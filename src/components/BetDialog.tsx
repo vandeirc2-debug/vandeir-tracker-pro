@@ -264,7 +264,7 @@ export function BetDialog({
                   </strong>
                 </span>
                 <span className="text-muted-foreground">
-                  Retorno total:{" "}
+                  Retorno potencial:{" "}
                   <strong className="text-foreground">{fmtBrl(boost.potential_return)}</strong>
                 </span>
                 <span className="font-bold text-emerald-600 dark:text-emerald-300">

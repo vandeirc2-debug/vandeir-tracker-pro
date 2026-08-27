@@ -165,4 +165,30 @@ describe("casos reais de casas", () => {
     expect(result.odd).toBe(4.25);
     expect(result.needsReview).toBe(false);
   });
+
+  it("Esportiva: bilhete perdido com aposta turbinada +25%", () => {
+    const result = resolveEffectiveOdd({
+      oddBase: 3.33,
+      stake: 120,
+      boostPercent: 25,
+      boostLabel: "Aposta turbinada +25%",
+    });
+    expect(result.stake).toBe(120);
+    expect(result.odd).toBe(3.91);
+    expect(result.potentialReturn).toBe(469.5);
+    expect(result.needsReview).toBe(false);
+  });
+
+  it("Pagol: CA turbinada +25% sem ganho exibido", () => {
+    const result = resolveEffectiveOdd({
+      oddBase: 4,
+      stake: 34,
+      boostPercent: 25,
+      boostLabel: "CA turbinada +25%",
+    });
+    expect(result.stake).toBe(34);
+    expect(result.odd).toBe(4.75);
+    expect(result.potentialReturn).toBe(161.5);
+    expect(result.needsReview).toBe(false);
+  });
 });

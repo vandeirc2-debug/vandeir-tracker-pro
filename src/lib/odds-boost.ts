@@ -32,6 +32,8 @@ export type BoostResolution = {
 
 const BOOST_LABEL = /(turbinad|aumentad|aument|boost|bonus\s+de\s+odds?|super\s*odd|odd\s*extra)/i;
 const PROFIT_LABEL = /(ganho|lucro|premio)/i;
+// Rótulos de turbo aplicam o percentual sobre o lucro (Aposta Turbinada, CA turbinada, +25% turbo…).
+const TURBO_LABEL = /(turbinad|turbo|aumentad)/i;
 
 /** Remove acentos para comparar rótulos sem depender da composição Unicode. */
 function foldLabel(value: string): string {
@@ -102,10 +104,15 @@ export function resolveEffectiveOdd(input: BoostInput): BoostResolution {
   const fromReturn = stake && finalReturn && finalReturn > 0 ? round2(finalReturn / stake) : null;
   const fromAmount =
     oddBase && stake && boostAmount ? round2(oddBase + boostAmount / stake) : null;
-  const percentOnProfit =
-    oddBase && boostPercent && (isBoostLabel(boostLabel) ? PROFIT_LABEL.test(foldLabel(boostLabel!)) : false)
-      ? round2(1 + (oddBase - 1) * (1 + boostPercent / 100))
+  const percentAppliesToProfit = isBoostLabel(boostLabel)
+    ? PROFIT_LABEL.test(foldLabel(boostLabel!)) || TURBO_LABEL.test(foldLabel(boostLabel!))
+    : false;
+  const percentOnProfitExact =
+    oddBase && boostPercent && percentAppliesToProfit
+      ? 1 + (oddBase - 1) * (1 + boostPercent / 100)
       : null;
+  const percentOnProfit = percentOnProfitExact !== null ? round2(percentOnProfitExact) : null;
+
 
   // Divergência material entre fontes: sinaliza revisão, sem conversão silenciosa.
   const candidates = [fromReturn, fromAmount, percentOnProfit].filter(
@@ -146,11 +153,18 @@ export function resolveEffectiveOdd(input: BoostInput): BoostResolution {
     );
   }
 
+  // Sem retorno exibido (ex.: bilhete perdido), o retorno potencial vem da odd efetiva.
+  const oddForReturn = source === "boost_percent" ? percentOnProfitExact : odd;
+  const resolvedReturn =
+    finalReturn ??
+    potentialReturn ??
+    (oddForReturn && stake ? round2(oddForReturn * stake) : null);
+
   return {
     odd,
     oddBase,
     stake,
-    potentialReturn: finalReturn ?? potentialReturn,
+    potentialReturn: resolvedReturn,
     boostPercent,
     boostAmount,
     boostLabel,
