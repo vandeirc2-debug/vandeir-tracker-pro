@@ -297,29 +297,18 @@ function FinanceiroPage() {
       <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-5">
         {cards.map((card) => {
           const isPending = "pending" in card && card.pending;
-          const borderTone = isPending
-            ? "border-l-orange-500"
-            : card.label === "Total depositado"
-              ? "border-l-emerald-500"
-              : card.label === "Total sacado"
-                ? "border-l-orange-500"
-                : card.label === "Resultado de apostas"
-                  ? card.value < 0
-                    ? "border-l-red-500"
-                    : "border-l-emerald-500"
-                  : "border-l-lime-500";
 
           return (
             <Card
               key={card.label}
-              className={`kt-card border border-slate-200 border-l-4 ${borderTone} bg-white shadow-sm dark:border-emerald-900 dark:bg-[#03271c]`}
+              className={`kt-card border border-slate-200 border-l-4 ${card.border} bg-white shadow-sm dark:bg-[#03271c]`}
             >
               <CardContent className="pt-5">
                 <div className="flex items-center justify-between">
                   <span className="text-sm font-semibold text-slate-700 dark:text-slate-200">
                     {card.label}
                   </span>
-                  <span className={`grid h-9 w-9 place-items-center rounded-xl ${card.tone}`}>
+                  <span className={`grid h-9 w-9 place-items-center rounded-full ${card.tone}`}>
                     <card.icon className="h-4 w-4" />
                   </span>
                 </div>
