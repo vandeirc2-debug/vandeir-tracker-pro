@@ -86,8 +86,20 @@ export function resolveEffectiveOdd(input: BoostInput): BoostResolution {
   const hasBoost = Boolean(boostAmount || boostPercent || isBoostLabel(boostLabel));
   const warnings: string[] = [];
 
-  const fromReturn =
-    stake && potentialReturn && potentialReturn > 0 ? round2(potentialReturn / stake) : null;
+  // Retorno base = odd base x stake. Quando o print mostra o retorno SEM o bônus
+  // (ex.: "Prêmios R$252,00" com "+R$33,00" separado), o retorno final é a soma.
+  const baseReturn = oddBase && stake ? round2(oddBase * stake) : null;
+  let finalReturn = potentialReturn;
+  let bonusSeparate = false;
+  if (potentialReturn && boostAmount && baseReturn) {
+    const tolerance = Math.max(0.05, baseReturn * 0.01);
+    if (Math.abs(potentialReturn - baseReturn) <= tolerance) {
+      finalReturn = round2(potentialReturn + boostAmount);
+      bonusSeparate = true;
+    }
+  }
+
+  const fromReturn = stake && finalReturn && finalReturn > 0 ? round2(finalReturn / stake) : null;
   const fromAmount =
     oddBase && stake && boostAmount ? round2(oddBase + boostAmount / stake) : null;
   const percentOnProfit =
@@ -99,7 +111,7 @@ export function resolveEffectiveOdd(input: BoostInput): BoostResolution {
   const candidates = [fromReturn, fromAmount, percentOnProfit].filter(
     (value): value is number => value !== null,
   );
-  if (candidates.length > 1) {
+  if (!bonusSeparate && candidates.length > 1) {
     const min = Math.min(...candidates);
     const max = Math.max(...candidates);
     if (max - min > 0.02) {
@@ -108,6 +120,7 @@ export function resolveEffectiveOdd(input: BoostInput): BoostResolution {
       );
     }
   }
+
 
   let odd: number | null = null;
   let source: BoostSource = "odd_base";
@@ -137,7 +150,7 @@ export function resolveEffectiveOdd(input: BoostInput): BoostResolution {
     odd,
     oddBase,
     stake,
-    potentialReturn,
+    potentialReturn: finalReturn ?? potentialReturn,
     boostPercent,
     boostAmount,
     boostLabel,

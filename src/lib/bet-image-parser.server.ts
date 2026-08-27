@@ -115,7 +115,7 @@ Definições dos campos:
 - odd_base: odd exibida antes do turbo/aumento, quando isso estiver claro (número). Se não houver promoção, é a odd total do bilhete.
 - odd_effective: odd final já com o aumento, SOMENTE se o print mostrar esse número explicitamente. Caso contrário, null.
 - stake: valor efetivamente apostado (número). Nunca confunda com saldo, lucro ou retorno.
-- potential_return: retorno FINAL TOTAL do bilhete, já incluindo o bônus (nunca o lucro isolado).
+- potential_return: o valor de retorno exibido no print (rótulos como "Prêmios", "Ganho total", "Retorno total", "Pagamento potencial"), copiado EXATAMENTE como aparece. NÃO some o bônus/turbo você mesmo: se o print mostrar o retorno e o bônus separados (ex.: "Prêmios R$252,00" e "+R$33,00"), retorne 252 aqui e 33 em boost_amount. Nunca retorne o lucro isolado.
 - boost_percent: percentual do aumento, apenas o número, sem o símbolo %.
 - boost_amount: apenas o acréscimo em reais gerado pela promoção (ex.: "+R$40,00").
 - boost_label: o texto da promoção como aparece no print (ex.: "Ganhos aumentados de 25%").

@@ -139,3 +139,30 @@ describe("resolveEffectiveOdd", () => {
     expect(result.boostPercent).toBe(25);
   });
 });
+
+describe("casos reais de casas", () => {
+  it("Betano: prêmios são retorno base e o bônus soma ao final", () => {
+    const result = resolveEffectiveOdd({
+      oddBase: 2.1,
+      stake: 120,
+      potentialReturn: 252,
+      boostPercent: 25,
+      boostAmount: 33,
+      boostLabel: "Criar Aposta Turbinada +25%",
+    });
+    expect(result.odd).toBe(2.38);
+    expect(result.potentialReturn).toBe(285);
+    expect(result.needsReview).toBe(false);
+    expect(result.warnings).toHaveLength(0);
+  });
+
+  it("4Play: ganho total é o retorno final", () => {
+    const result = resolveEffectiveOdd({
+      oddBase: 3.6,
+      stake: 19,
+      potentialReturn: 80.75,
+    });
+    expect(result.odd).toBe(4.25);
+    expect(result.needsReview).toBe(false);
+  });
+});
