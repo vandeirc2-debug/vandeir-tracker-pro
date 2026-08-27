@@ -175,10 +175,15 @@ function parseJsonObject(content: string | null | undefined): VisionResponse {
     sport: cleanText(parsed.sport),
     market: cleanText(parsed.market),
     date: date,
-    odds: numberFromVision(parsed.odds),
+    odd_base: numberFromVision(parsed.odd_base ?? parsed.odds),
+    odd_effective: numberFromVision(parsed.odd_effective),
     stake: numberFromVision(parsed.stake),
     potential_return: numberFromVision(parsed.potential_return),
-    tipster: cleanText(parsed.tipster)
+    boost_percent: numberFromVision(parsed.boost_percent),
+    boost_amount: numberFromVision(parsed.boost_amount),
+    boost_label: cleanText(parsed.boost_label),
+    boost_confidence: numberFromVision(parsed.boost_confidence) ?? 0,
+    tipster: cleanText(parsed.tipster),
   };
 }
 
@@ -241,21 +246,46 @@ export async function parseBetFromImageWithVerification(
     lovableKey
   );
 
-  // Fallback 1: Se a odd total não foi identificada mas temos stake e retorno potencial, calculamos a odd.
-  if (extracted.odds === null && extracted.stake && extracted.stake > 0 && extracted.potential_return && extracted.potential_return > 0) {
-    console.log(`[IA] Odd total ausente, calculando via prêmio/stake: ${extracted.potential_return} / ${extracted.stake}`);
-    const calculated = extracted.potential_return / extracted.stake;
-    extracted.odds = Math.round(calculated * 100) / 100;
+  const boost: BoostResolution = resolveEffectiveOdd({
+    oddBase: extracted.odd_base,
+    oddEffective: extracted.odd_effective,
+    stake: extracted.stake,
+    potentialReturn: extracted.potential_return,
+    boostPercent: extracted.boost_percent,
+    boostAmount: extracted.boost_amount,
+    boostLabel: extracted.boost_label,
+  });
+
+  let stake = boost.stake;
+  // Stake ausente: deduz pelo retorno total e pela odd efetiva.
+  if (stake === null && boost.odd && boost.odd > 0 && boost.potentialReturn) {
+    stake = Math.round((boost.potentialReturn / boost.odd) * 100) / 100;
   }
 
-  // Fallback 2: Se a stake não foi identificada mas temos retorno potencial e odd, calculamos a stake.
-  if (extracted.stake === null && extracted.odds && extracted.odds > 0 && extracted.potential_return && extracted.potential_return > 0) {
-    console.log(`[IA] Stake ausente, calculando via prêmio/odd: ${extracted.potential_return} / ${extracted.odds}`);
-    const calculated = extracted.potential_return / extracted.odds;
-    extracted.stake = Math.round(calculated * 100) / 100;
-  }
+  const result: ParsedImageBet = {
+    date: extracted.date,
+    bookmaker: extracted.bookmaker,
+    tipster: extracted.tipster,
+    sport: extracted.sport,
+    entry: extracted.entry,
+    market: extracted.market,
+    odds: boost.odd,
+    stake,
+    potential_return: boost.potentialReturn,
+    odd_base: boost.oddBase,
+    boost_percent: boost.boostPercent,
+    boost_amount: boost.boostAmount,
+    boost_label: boost.boostLabel,
+    boost_confidence: boost.hasBoost
+      ? boost.needsReview
+        ? 0.5
+        : (extracted.boost_confidence || 1)
+      : 0,
+    needs_review: boost.needsReview,
+    review_warnings: boost.warnings,
+  };
 
-  if (!extracted.entry || extracted.odds === null || extracted.stake === null) {
+  if (!result.entry || result.odds === null || result.stake === null) {
     throw new Error("Não consegui confirmar entrada, odd e stake nesta imagem. Envie uma print mais nítida ou como arquivo.");
   }
 
