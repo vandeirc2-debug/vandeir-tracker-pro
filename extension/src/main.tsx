@@ -1,11 +1,42 @@
-import React, { useCallback, useEffect, useRef, useState } from "react";
+import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { createRoot } from "react-dom/client";
 import { ALLOWED_MIME, APP_URL, MAX_IMAGE_BYTES } from "./config";
 import * as api from "./api";
-import { clearDraftState, getDraftState, getToken, setDraftState, setToken } from "./session";
+import {
+  clearDraftState,
+  getDraftState,
+  getLookupsCache,
+  getToken,
+  isLookupsStale,
+  setDraftState,
+  setLookupsCache,
+  setToken,
+} from "./session";
 import { ApiError } from "./types";
+import { detectBookmaker } from "./bookmaker-detection";
+import type { Detection, LookupBookmaker } from "./bookmaker-detection";
 import type { BetDraft, DraftState } from "./types";
 import "./styles.css";
+
+type PageContext = { hostname: string | null; title: string | null };
+
+/** Lê apenas host e título da aba ativa, com activeTab (sem content script fixo). */
+async function readActiveTab(): Promise<PageContext> {
+  try {
+    const [tab] = await chrome.tabs.query({ active: true, currentWindow: true });
+    if (!tab?.url) return { hostname: null, title: null };
+    let hostname: string | null = null;
+    try {
+      const url = new URL(tab.url);
+      if (url.protocol === "http:" || url.protocol === "https:") hostname = url.hostname;
+    } catch {
+      hostname = null;
+    }
+    return { hostname, title: tab.title ?? null };
+  } catch {
+    return { hostname: null, title: null };
+  }
+}
 
 type Stage = "loading" | "connect" | "ready" | "scanning" | "review" | "saving" | "success";
 
