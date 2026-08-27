@@ -891,7 +891,13 @@ function BetsPage() {
             >
               {formatCurrency(stats.profit, currency)}
             </p>
-            <p className="mt-1 text-xs text-slate-500">lucro obtido</p>
+            <p
+              className={`mt-1 text-sm font-bold ${stats.profit >= 0 ? "text-emerald-500" : "text-red-500"}`}
+            >
+              {profitUnits >= 0 ? "+" : ""}
+              {profitUnits.toFixed(2)}u
+            </p>
+            <p className="mt-1 text-xs text-slate-500">lucro obtido em unidades</p>
           </CardContent>
         </Card>
 
@@ -904,7 +910,12 @@ function BetsPage() {
             <p className="mt-4 text-3xl font-bold text-amber-500">
               {formatCurrency(pendingStake, currency)}
             </p>
-            <p className="mt-1 text-xs text-slate-500">aguardando resultado</p>
+            <p className="mt-1 text-sm font-bold text-amber-500">
+              {pendingUnits.toFixed(2)}u
+            </p>
+            <p className="mt-1 text-xs text-slate-500">
+              aguardando resultado (hoje/amanhã/futuro)
+            </p>
           </CardContent>
         </Card>
       </div>
