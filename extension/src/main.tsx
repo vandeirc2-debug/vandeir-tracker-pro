@@ -314,6 +314,7 @@ function App() {
     setBankrollMode("default");
     setDuplicateReasons(null);
     setError(null);
+    bookmakerTouched.current = false;
     await clearDraftState();
     setStage("ready");
   };
