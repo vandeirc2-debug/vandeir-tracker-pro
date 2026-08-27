@@ -242,7 +242,7 @@ function PendentesHojePage() {
     <div className="kt-page min-h-[calc(100vh-4rem)] w-full space-y-6 rounded-xl p-4 sm:p-8">
       <header className="flex flex-wrap items-start justify-between gap-3">
         <div className="min-w-0">
-          <p className="text-[11px] font-bold uppercase tracking-[0.18em] text-blue-600">
+          <p className="text-[11px] font-bold uppercase tracking-[0.18em] text-[#00884a] dark:text-[#7dd3c7]">
             Central de resultados
           </p>
           <h1 className="font-display text-3xl font-bold text-slate-950 dark:text-white">
