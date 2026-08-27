@@ -275,6 +275,17 @@ function BetsPage() {
   const pendingBets = useMemo(() => filtered.filter((b) => b.status === "pendente"), [filtered]);
   const pendingStake = pendingBets.reduce((sum, b) => sum + b.stake, 0);
 
+  // Unidades: 1 unidade = stake média das apostas resolvidas (base estável).
+  // Ganhos em unidades consideram apenas apostas resolvidas (nunca amanhã/futuro).
+  // Pendente em unidades considera apenas pendentes de hoje/amanhã/futuro.
+  const unitBase = stats.avgStake > 0 ? stats.avgStake : 1;
+  const todayStr = getLocalDateString();
+  const profitUnits = stats.profit / unitBase;
+  const pendingUnitsStake = pendingBets
+    .filter((b) => b.bet_date >= todayStr)
+    .reduce((sum, b) => sum + b.stake, 0);
+  const pendingUnits = pendingUnitsStake / unitBase;
+
   // Casa canônica (Qualidade dos Dados): variações de maiúsculas, acentos e
   // espaços compartilham a mesma chave normalizada e caem no mesmo grupo.
   const houseOf = useMemo(() => {
