@@ -116,7 +116,10 @@ export async function findDuplicateReasons(
   const houseKey = normalizeName(input.bookmaker ?? "");
   let houseId: string | null = null;
   if (houseKey) {
-    const { data: houses } = await admin.from("bookmakers").select("id, name").eq("user_id", userId);
+    const { data: houses } = await admin
+      .from("bookmakers")
+      .select("id, name")
+      .eq("user_id", userId);
     houseId = (houses ?? []).find((row) => normalizeName(row.name) === houseKey)?.id ?? null;
   }
 
@@ -143,15 +146,30 @@ export async function resolveBetLookups(
   admin: Admin,
   userId: string,
   input: BetRegistrationInput,
-  fallbacks?: { bookmakerId?: string | null; tipsterId?: string | null; bankrollId?: string | null },
+  fallbacks?: {
+    bookmakerId?: string | null;
+    tipsterId?: string | null;
+    bankrollId?: string | null;
+  },
 ): Promise<ResolvedLookups> {
   const bookmakerId =
-    (await resolveLookupId(admin, "bookmakers", userId, input.bookmaker)) ?? fallbacks?.bookmakerId ?? null;
+    (await resolveLookupId(admin, "bookmakers", userId, input.bookmaker)) ??
+    fallbacks?.bookmakerId ??
+    null;
   const tipsterId =
-    (await resolveLookupId(admin, "tipsters", userId, input.tipster)) ?? fallbacks?.tipsterId ?? null;
+    (await resolveLookupId(admin, "tipsters", userId, input.tipster)) ??
+    fallbacks?.tipsterId ??
+    null;
   const bankrollId =
-    (await resolveLookupId(admin, "bankrolls", userId, input.bankroll)) ?? fallbacks?.bankrollId ?? null;
-  const sportId = await resolveLookupId(admin, "sports", userId, normalizeSportForStorage(input.sport));
+    (await resolveLookupId(admin, "bankrolls", userId, input.bankroll)) ??
+    fallbacks?.bankrollId ??
+    null;
+  const sportId = await resolveLookupId(
+    admin,
+    "sports",
+    userId,
+    normalizeSportForStorage(input.sport),
+  );
   return { bookmakerId, tipsterId, bankrollId, sportId };
 }
 
@@ -173,12 +191,20 @@ export async function insertBet(
   options: {
     source: string;
     telegramFileUniqueId?: string | null;
-    fallbacks?: { bookmakerId?: string | null; tipsterId?: string | null; bankrollId?: string | null };
+    fallbacks?: {
+      bookmakerId?: string | null;
+      tipsterId?: string | null;
+      bankrollId?: string | null;
+    };
   },
 ): Promise<InsertBetResult> {
   const validation = validateBetInput(input);
   if (!validation.ok) {
-    return { ok: false, error: `Faltam dados obrigatórios: ${validation.missing.join(", ")}.`, missing: validation.missing };
+    return {
+      ok: false,
+      error: `Faltam dados obrigatórios: ${validation.missing.join(", ")}.`,
+      missing: validation.missing,
+    };
   }
 
   const lookups = await resolveBetLookups(admin, userId, input, options.fallbacks);
