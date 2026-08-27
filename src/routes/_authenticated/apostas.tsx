@@ -276,11 +276,16 @@ function BetsPage() {
   const pendingStake = pendingBets.reduce((sum, b) => sum + b.stake, 0);
 
   // Unidades: 1 unidade = stake média das apostas resolvidas (base estável).
-  // Ganhos em unidades consideram apenas apostas resolvidas (nunca amanhã/futuro).
-  // Pendente em unidades considera apenas pendentes de hoje/amanhã/futuro.
+  // Ganhos em unidades: apenas apostas resolvidas de hoje e passado (não amanhã/futuro).
+  // Pendente em unidades: apenas apostas pendentes de hoje e futuro (não ontem/passado).
   const unitBase = stats.avgStake > 0 ? stats.avgStake : 1;
   const todayStr = getLocalDateString();
-  const profitUnits = stats.profit / unitBase;
+
+  const resolvedProfitTodayOrPast = filtered
+    .filter((b) => b.status !== "pendente" && b.bet_date <= todayStr)
+    .reduce((sum, b) => sum + b.profit, 0);
+  const profitUnits = resolvedProfitTodayOrPast / unitBase;
+
   const pendingUnitsStake = pendingBets
     .filter((b) => b.bet_date >= todayStr)
     .reduce((sum, b) => sum + b.stake, 0);
@@ -897,7 +902,7 @@ function BetsPage() {
               {profitUnits >= 0 ? "+" : ""}
               {profitUnits.toFixed(2)}u
             </p>
-            <p className="mt-1 text-xs text-slate-500">lucro obtido em unidades</p>
+            <p className="mt-1 text-xs text-slate-500">lucro obtido em unidades (hoje/passado)</p>
           </CardContent>
         </Card>
 
@@ -914,7 +919,7 @@ function BetsPage() {
               {pendingUnits.toFixed(2)}u
             </p>
             <p className="mt-1 text-xs text-slate-500">
-              aguardando resultado (hoje/amanhã/futuro)
+              aguardando resultado (hoje/futuro)
             </p>
           </CardContent>
         </Card>
