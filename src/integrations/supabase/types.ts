@@ -165,6 +165,44 @@ export type Database = {
           },
         ]
       }
+      bookmaker_aliases: {
+        Row: {
+          alias: string
+          alias_key: string | null
+          bookmaker_id: string
+          created_at: string
+          id: string
+          kind: string
+          user_id: string
+        }
+        Insert: {
+          alias: string
+          alias_key?: string | null
+          bookmaker_id: string
+          created_at?: string
+          id?: string
+          kind?: string
+          user_id: string
+        }
+        Update: {
+          alias?: string
+          alias_key?: string | null
+          bookmaker_id?: string
+          created_at?: string
+          id?: string
+          kind?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "bookmaker_aliases_bookmaker_id_fkey"
+            columns: ["bookmaker_id"]
+            isOneToOne: false
+            referencedRelation: "bookmakers"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       bookmakers: {
         Row: {
           created_at: string
