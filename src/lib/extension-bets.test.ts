@@ -152,7 +152,28 @@ describe("toExtensionDraft", () => {
   });
 });
 
+/** Configura a banca padrão do usuário na mesma fonte usada pelo sistema. */
+function setDefaultBankroll(tables: Record<string, Row[]>, userId: string, name: string) {
+  const id = randomUUID();
+  (tables["bankrolls"] ??= []).push({ id, user_id: userId, name });
+  (tables["telegram_prefs"] ??= []).push({ user_id: userId, last_bankroll_id: id });
+  return id;
+}
+
 describe("scanExtensionBet", () => {
+  it("preenche a banca padrão do usuário no rascunho", async () => {
+    const { admin, tables } = makeDb();
+    setDefaultBankroll(tables, "user-1", "Banca Principal");
+    const result = await scanExtensionBet(admin, "user-1", PNG, scanDeps);
+    expect(result.bet.bankroll).toBe("Banca Principal");
+  });
+
+  it("deixa a banca vazia quando o usuário não tem banca padrão", async () => {
+    const { admin } = makeDb();
+    const result = await scanExtensionBet(admin, "user-1", PNG, scanDeps);
+    expect(result.bet.bankroll).toBeNull();
+  });
+
   it("cria rascunho com hash e expiração de 30 minutos", async () => {
     const { admin, tables } = makeDb();
     const result = await scanExtensionBet(admin, "user-1", PNG, scanDeps);
@@ -226,6 +247,23 @@ describe("confirmExtensionBet", () => {
     expect(ingestion["image_sha256"]).toBe(tables["extension_bet_drafts"]![0]!["image_sha256"]);
     expect(ingestion["bet_id"]).toBe(bet["id"]);
     expect(tables["extension_bet_drafts"]![0]!["status"]).toBe("confirmed");
+  });
+
+  it("preserva a banca editada manualmente no formulário", async () => {
+    const { admin, tables } = makeDb();
+    const defaultId = setDefaultBankroll(tables, "user-1", "Banca Principal");
+    const scan = await scanExtensionBet(admin, "user-1", PNG, scanDeps);
+    expect(scan.bet.bankroll).toBe("Banca Principal");
+
+    await confirmExtensionBet(admin, "user-1", {
+      draftId: scan.draftId,
+      bet: { ...reviewedBet, bankroll: "Banca Reserva" },
+    });
+
+    const bet = tables["bets"]![0]!;
+    const bankroll = tables["bankrolls"]!.find((row) => row["id"] === bet["bankroll_id"]);
+    expect(bankroll?.["name"]).toBe("Banca Reserva");
+    expect(bet["bankroll_id"]).not.toBe(defaultId);
   });
 
   it("recusa rascunho de outro usuário", async () => {
