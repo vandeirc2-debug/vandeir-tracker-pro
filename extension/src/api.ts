@@ -96,10 +96,40 @@ export async function revoke(): Promise<void> {
   await clearSession();
 }
 
-export async function scan(imageDataUrl: string): Promise<ScanResponse> {
-  const response = await authedPost("/api/extension/bets/scan", { image: imageDataUrl });
+export async function scan(
+  imageDataUrl: string,
+  context?: { hostname?: string | null; title?: string | null },
+): Promise<ScanResponse> {
+  const response = await authedPost("/api/extension/bets/scan", {
+    image: imageDataUrl,
+    hostname: context?.hostname ?? null,
+    title: context?.title ?? null,
+  });
   if (!response.ok) throw await parseFailure(response);
   return (await response.json()) as ScanResponse;
+}
+
+/** Casas cadastradas + apelidos do usuário autenticado. */
+export async function getLookups(): Promise<LookupsResponse> {
+  const token = await getToken();
+  if (!token) throw new ApiError({ status: 401, message: FALLBACK_MESSAGES[401]! });
+  let response: Response;
+  try {
+    response = await fetch(`${API_BASE_URL}/api/extension/lookups`, {
+      headers: { Authorization: `Bearer ${token}` },
+    });
+  } catch {
+    throw new ApiError({
+      status: 0,
+      message: "Sem conexão com o Vandeir Tracker. Verifique sua internet.",
+    });
+  }
+  if (response.status === 401) {
+    await clearSession();
+    throw await parseFailure(response);
+  }
+  if (!response.ok) throw await parseFailure(response);
+  return (await response.json()) as LookupsResponse;
 }
 
 export async function confirm(
