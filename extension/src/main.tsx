@@ -14,7 +14,8 @@ import {
 } from "./session";
 import { ApiError } from "./types";
 import { detectBookmaker } from "./bookmaker-detection";
-import type { Detection, LookupBookmaker } from "./bookmaker-detection";
+import type { Detection, LookupBookmaker, PageSignals } from "./bookmaker-detection";
+
 import type { BetDraft, DraftState } from "./types";
 import "./styles.css";
 
