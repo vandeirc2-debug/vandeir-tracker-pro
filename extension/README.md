@@ -1,36 +1,89 @@
-# Extensão Chrome — Vandeir Tracker (MVP)
+# Extensão Chrome — Vandeir Tracker Pro
 
-Extensão independente que consome apenas os endpoints públicos da extensão do Vandeir Tracker Pro.
+Extensão MVP para registrar apostas a partir de um print, usando os endpoints seguros do Vandeir Tracker Pro.
 
-## Build
+URL de produção configurada: `https://vandeir-bot-buddy.lovable.app`
+
+## 1. Instalar dependências
+
+Na raiz do projeto:
+
+```bash
+npm install
+```
+
+## 2. Gerar a extensão
 
 ```bash
 npm run build:extension
 ```
 
-Gera `extension/dist` com `manifest.json`, `popup.html`, JS/CSS compilados e ícones na raiz.
+A saída fica em `extension/dist` e contém, na raiz:
 
-## Instalar (modo desenvolvedor)
+- `manifest.json`
+- `popup.html`
+- `popup.js`
+- `popup.css`
+- `icons/` (16, 32, 48 e 128 px)
 
-1. Rode o build acima.
+## 3. Instalar localmente no Chrome
+
+1. Abra `chrome://extensions`.
+2. Ative o **Modo do desenvolvedor** (canto superior direito).
+3. Clique em **Carregar sem compactação**.
+4. Selecione a pasta `extension/dist`.
+5. Fixe o ícone do **Vandeir Tracker** na barra do Chrome.
+6. Abra o Vandeir Tracker e faça login.
+7. Vá em **Cadastros → Extensão Chrome**.
+8. Clique para **gerar o código** de pareamento (código temporário, expira).
+9. Cole o código no popup da extensão e conecte.
+
+Funciona em qualquer navegador Chromium: Chrome, Edge, Brave, Arc, Opera.
+
+## 4. Atualizar a extensão após alterações
+
+1. Execute `npm run build:extension`.
 2. Abra `chrome://extensions`.
-3. Ative **Modo do desenvolvedor**.
-4. Clique em **Carregar sem compactação** e selecione a pasta `extension/dist`.
+3. Clique no botão de **recarregar** do cartão da extensão.
 
-## Conectar
+Se você mudou o `manifest.json`, recarregar é obrigatório.
 
-1. No Vandeir Tracker, abra **Cadastros** e gere um código temporário da extensão.
-2. Abra o popup da extensão e informe o código.
-3. O token fica somente em `chrome.storage.local`. "Desconectar" chama `/api/extension/revoke`.
+## 5. Testar manualmente sem perder dados reais
 
-## Fluxo
+- Use prints de teste com valores baixos e reconhecíveis (ex.: stake 1, time fictício).
+- Ao final do teste, apague a aposta criada em **Histórico de Apostas**.
+- Para testar duplicidade, envie o mesmo print duas vezes: a segunda tentativa retorna aviso de possível duplicata e só grava se você escolher **Registrar mesmo assim**.
+- Para encerrar o acesso da extensão, use **Desconectar** no popup (revoga a sessão no servidor) ou revogue a sessão em **Cadastros → Extensão Chrome**.
 
-print (arrastar, escolher ou Ctrl+V) → `POST /api/extension/bets/scan` → revisão editável →
-`POST /api/extension/bets/confirm` → aposta com `source: "extension"` e `status: "pendente"`.
+## 6. Gerar um ZIP para a Chrome Web Store (futuro)
 
-Duplicidades retornam motivos; "Registrar mesmo assim" reenvia `confirm` com `force: true`.
+O `manifest.json` precisa ficar na **raiz do ZIP** (não dentro de uma subpasta):
 
-## Configuração
+```bash
+npm run build:extension
+cd extension/dist
+zip -r ../../vandeir-tracker-extension.zip .
+```
 
-A URL da API fica somente em `src/config.ts`. O bundle não contém `localhost`, segredos,
-chaves administrativas nem `user_id`.
+Nenhuma publicação foi feita na Chrome Web Store.
+
+## Limitações atuais (MVP)
+
+- Sem captura de área da tela.
+- Sem atalho de teclado.
+- Sem envio automático de aposta.
+- Confirmação manual obrigatória antes de gravar.
+
+## Segurança
+
+- O token de sessão fica **somente** em `chrome.storage.local` (nunca em `localStorage`).
+- Imagem, rascunho e estado de revisão ficam em `chrome.storage.session` (memória da sessão).
+- Todas as chamadas usam `Authorization: Bearer <token>`.
+- Ao receber `401`, a sessão local é limpa automaticamente e o popup volta para a tela de conexão.
+- Permissões mínimas: `storage`, `clipboardRead` e host permission apenas para `https://vandeir-bot-buddy.lovable.app/*`.
+- Nenhuma chave de serviço, token do Telegram ou `user_id` fixo é embutido no bundle.
+
+## Limites de imagem
+
+- Máximo 4 MB.
+- Formatos aceitos: PNG, JPEG/JPG e WebP.
