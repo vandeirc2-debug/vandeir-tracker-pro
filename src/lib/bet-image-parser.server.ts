@@ -289,7 +289,7 @@ export async function parseBetFromImageWithVerification(
     throw new Error("Não consegui confirmar entrada, odd e stake nesta imagem. Envie uma print mais nítida ou como arquivo.");
   }
 
-  return extracted;
+  return result;
 }
 
 export async function parseBetFromImage(
