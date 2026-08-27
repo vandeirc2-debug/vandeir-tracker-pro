@@ -273,6 +273,7 @@ export async function scanExtensionBet(
     bet,
     duplicate: reasons.length > 0,
     duplicateReasons: reasons,
+    bookmakerMatch,
   };
 }
 
