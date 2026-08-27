@@ -8,6 +8,11 @@ import {
   saoPauloDate,
   type BetRegistrationInput,
 } from "@/lib/bet-registration.server";
+import {
+  isGenericBookmakerName,
+  resolveBookmakerAlias,
+  type ResolvedBookmaker,
+} from "@/lib/bookmaker-aliases.server";
 
 /* eslint-disable @typescript-eslint/no-explicit-any */
 export type ExtensionDbClient = { from: (table: string) => any };
@@ -148,12 +153,21 @@ export function decodeImageDataUrl(image: unknown): DecodedImage {
   return { mime, bytes, sha256: sha256Hex(bytes), dataUrl: image };
 }
 
+export type BookmakerMatch = {
+  name: string;
+  source: "domain" | "alias" | "canonical-name";
+  matchedValue: string | null;
+};
+
 export type ScanResult = {
   draftId: string;
   bet: ExtensionBetDraft;
   duplicate: boolean;
   duplicateReasons: string[];
+  bookmakerMatch: BookmakerMatch | null;
 };
+
+export type PageContext = { hostname?: string | null; title?: string | null };
 
 export type ScanDeps = {
   parseImage: (
@@ -170,6 +184,12 @@ export type ScanDeps = {
     stake?: number | null;
   }>;
   now?: () => Date;
+  context?: PageContext;
+  resolveBookmaker?: (context: {
+    rawBookmaker?: string | null;
+    hostname?: string | null;
+    title?: string | null;
+  }) => Promise<ResolvedBookmaker | null>;
 };
 
 /** Lê o print, cria rascunho temporário e devolve as duplicidades possíveis. */
@@ -196,6 +216,39 @@ export async function scanExtensionBet(
   // A extensão começa em "Banca padrão" (bankroll_id null), igual ao formulário web.
   // Não usa telegram_prefs.last_bankroll_id: esse fallback é exclusivo do Telegram.
   const bet = toExtensionDraft(parsed, today);
+
+  // Apelido/domínio conhecido vira o nome canônico já cadastrado.
+  const resolve =
+    deps.resolveBookmaker ??
+    ((context: { rawBookmaker?: string | null; hostname?: string | null; title?: string | null }) =>
+      resolveBookmakerAlias(admin, userId, context));
+  let bookmakerMatch: BookmakerMatch | null = null;
+  const rawBookmaker = bet.bookmaker;
+  const hit = await resolve({
+    rawBookmaker,
+    hostname: deps.context?.hostname ?? null,
+    title: deps.context?.title ?? null,
+  });
+  if (hit) {
+    bet.bookmaker = hit.name;
+    bookmakerMatch = {
+      name: hit.name,
+      source: hit.source,
+      matchedValue:
+        hit.source === "domain"
+          ? (deps.context?.hostname ?? null)
+          : hit.source === "alias"
+            ? (rawBookmaker ?? deps.context?.title ?? null)
+            : null,
+    };
+  } else if (rawBookmaker && isGenericBookmakerName(rawBookmaker)) {
+    // Termos genéricos nunca são sugeridos automaticamente.
+    bet.bookmaker = null;
+  } else {
+    // Sem correspondência confiável: o usuário escolhe manualmente no popup.
+    bet.bookmaker = null;
+  }
+
   const reasons = await findDuplicateReasons(
     admin as never,
     userId,
@@ -225,6 +278,7 @@ export async function scanExtensionBet(
     bet,
     duplicate: reasons.length > 0,
     duplicateReasons: reasons,
+    bookmakerMatch,
   };
 }
 

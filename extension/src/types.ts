@@ -1,3 +1,5 @@
+import type { LookupBookmaker } from "./bookmaker-detection";
+
 export type BetDraft = {
   date: string | null;
   bookmaker: string | null;
@@ -10,11 +12,18 @@ export type BetDraft = {
   bankroll: string | null;
 };
 
+export type BookmakerMatch = {
+  name: string;
+  source: "domain" | "alias" | "canonical-name";
+  matchedValue: string | null;
+};
+
 export type ScanResponse = {
   draftId: string;
   bet: BetDraft;
   duplicate: boolean;
   duplicateReasons: string[];
+  bookmakerMatch?: BookmakerMatch | null;
 };
 
 export type ConfirmResponse = {
@@ -25,6 +34,20 @@ export type PairResponse = {
   token: string;
   expiresAt: string | null;
 };
+
+export type LookupsResponse = {
+  bookmakers: LookupBookmaker[];
+  updatedAt: string;
+};
+
+/** Cache local das casas do usuário (chrome.storage.local, TTL 12h). */
+export type LookupsCache = {
+  bookmakers: LookupBookmaker[];
+  updatedAt: string;
+  fetchedAt: number;
+};
+
+export type ThemePreference = "system" | "light" | "dark";
 
 export type ApiFailure = {
   status: number;

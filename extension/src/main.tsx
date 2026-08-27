@@ -1,11 +1,42 @@
-import React, { useCallback, useEffect, useRef, useState } from "react";
+import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { createRoot } from "react-dom/client";
 import { ALLOWED_MIME, APP_URL, MAX_IMAGE_BYTES } from "./config";
 import * as api from "./api";
-import { clearDraftState, getDraftState, getToken, setDraftState, setToken } from "./session";
+import {
+  clearDraftState,
+  getDraftState,
+  getLookupsCache,
+  getToken,
+  isLookupsStale,
+  setDraftState,
+  setLookupsCache,
+  setToken,
+} from "./session";
 import { ApiError } from "./types";
+import { detectBookmaker } from "./bookmaker-detection";
+import type { Detection, LookupBookmaker } from "./bookmaker-detection";
 import type { BetDraft, DraftState } from "./types";
 import "./styles.css";
+
+type PageContext = { hostname: string | null; title: string | null };
+
+/** Lê apenas host e título da aba ativa, com activeTab (sem content script fixo). */
+async function readActiveTab(): Promise<PageContext> {
+  try {
+    const [tab] = await chrome.tabs.query({ active: true, currentWindow: true });
+    if (!tab?.url) return { hostname: null, title: null };
+    let hostname: string | null = null;
+    try {
+      const url = new URL(tab.url);
+      if (url.protocol === "http:" || url.protocol === "https:") hostname = url.hostname;
+    } catch {
+      hostname = null;
+    }
+    return { hostname, title: tab.title ?? null };
+  } catch {
+    return { hostname: null, title: null };
+  }
+}
 
 type Stage = "loading" | "connect" | "ready" | "scanning" | "review" | "saving" | "success";
 
@@ -64,6 +95,10 @@ function App() {
   const [bankrollMode, setBankrollMode] = useState<"default" | "other">("default");
   const [savedBet, setSavedBet] = useState<Record<string, unknown> | null>(null);
   const [dragOver, setDragOver] = useState(false);
+  const [lookups, setLookups] = useState<LookupBookmaker[]>([]);
+  const [page, setPage] = useState<PageContext>({ hostname: null, title: null });
+  const [detection, setDetection] = useState<Detection | null>(null);
+  const bookmakerTouched = useRef(false);
   const fileRef = useRef<HTMLInputElement>(null);
 
   const persist = useCallback(
@@ -92,11 +127,41 @@ function App() {
         if (saved.bet) {
           setBet(saved.bet);
           setBankrollMode(saved.bet.bankroll ? "other" : "default");
+          if (saved.bet.bookmaker) bookmakerTouched.current = true;
         }
         setStage(saved.stage === "review" && saved.bet ? "review" : "ready");
         return;
       }
       setStage("ready");
+    })();
+  }, []);
+
+  // Casas do usuário (cache local 12h) + detecção da aba ativa.
+  useEffect(() => {
+    void (async () => {
+      const token = await getToken();
+      if (!token) return;
+      const context = await readActiveTab();
+      setPage(context);
+
+      const cache = await getLookupsCache();
+      if (cache) setLookups(cache.bookmakers);
+      let list = cache?.bookmakers ?? [];
+      if (isLookupsStale(cache)) {
+        try {
+          const fresh = await api.getLookups();
+          list = fresh.bookmakers;
+          setLookups(list);
+          await setLookupsCache({
+            bookmakers: list,
+            updatedAt: fresh.updatedAt,
+            fetchedAt: Date.now(),
+          });
+        } catch {
+          // Segue com o cache local, se existir.
+        }
+      }
+      setDetection(detectBookmaker(list, context));
     })();
   }, []);
 
@@ -197,9 +262,15 @@ function App() {
     setDuplicateReasons(null);
     setStage("scanning");
     try {
-      const result = await api.scan(imageDataUrl);
+      const result = await api.scan(imageDataUrl, page);
       setDraftId(result.draftId);
-      setBet({ ...EMPTY_BET, ...result.bet });
+      // Casa: canônica do backend; senão a detectada na aba. Nunca sobrescreve edição manual.
+      const canonical =
+        result.bet.bookmaker ??
+        (bookmakerTouched.current ? bet.bookmaker : detection?.name) ??
+        null;
+      const next: BetDraft = { ...EMPTY_BET, ...result.bet, bookmaker: canonical };
+      setBet(next);
       setBankrollMode(result.bet.bankroll ? "other" : "default");
       if (result.duplicate && result.duplicateReasons.length) {
         setDuplicateReasons(result.duplicateReasons);
@@ -208,7 +279,7 @@ function App() {
       await persist({
         imageDataUrl,
         draftId: result.draftId,
-        bet: { ...EMPTY_BET, ...result.bet },
+        bet: next,
         stage: "review",
       });
     } catch (err) {
@@ -245,6 +316,7 @@ function App() {
     setBankrollMode("default");
     setDuplicateReasons(null);
     setError(null);
+    bookmakerTouched.current = false;
     await clearDraftState();
     setStage("ready");
   };
@@ -253,6 +325,18 @@ function App() {
     setSavedBet(null);
     await onRemove();
   };
+
+  const bookmakerOptions = useMemo(
+    () => lookups.map((row) => row.name).sort((a, b) => a.localeCompare(b, "pt-BR")),
+    [lookups],
+  );
+
+  const selectedAliases = useMemo(() => {
+    const current = (bet.bookmaker ?? "").trim().toLowerCase();
+    if (!current) return [];
+    const hit = lookups.find((row) => row.name.trim().toLowerCase() === current);
+    return (hit?.aliases ?? []).map((alias) => alias.value);
+  }, [lookups, bet.bookmaker]);
 
   const updateBet = (patch: Partial<BetDraft>) => {
     const next = { ...bet, ...patch };
@@ -444,12 +528,34 @@ function App() {
           </div>
           <div className="field">
             <label htmlFor="bookmaker">Casa</label>
+            {detection && detection.name === bet.bookmaker ? (
+              <div className="alert ok" style={{ marginTop: 0, marginBottom: 6 }}>
+                Casa reconhecida: <strong>{detection.name}</strong>
+                {detection.matchedValue ? ` · ${detection.matchedValue}` : ""}
+              </div>
+            ) : null}
             <input
               id="bookmaker"
+              list="bookmaker-options"
+              autoComplete="off"
+              placeholder="Buscar casa cadastrada"
               className={bet.bookmaker ? "" : "missing"}
               value={bet.bookmaker ?? ""}
-              onChange={(e) => updateBet({ bookmaker: textOrNull(e.target.value) })}
+              onChange={(e) => {
+                bookmakerTouched.current = true;
+                updateBet({ bookmaker: textOrNull(e.target.value) });
+              }}
             />
+            <datalist id="bookmaker-options">
+              {bookmakerOptions.map((name) => (
+                <option key={name} value={name} />
+              ))}
+            </datalist>
+            {selectedAliases.length > 0 ? (
+              <p className="hint" style={{ margin: "6px 0 0" }}>
+                Também reconhece: {selectedAliases.join(" · ")}
+              </p>
+            ) : null}
           </div>
           <div className="field">
             <label htmlFor="market">Mercado</label>

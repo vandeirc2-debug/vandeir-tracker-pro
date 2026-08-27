@@ -4,6 +4,7 @@
 // normalizados, validação mínima, checagem de duplicidade e gravação em bets.
 import { normalizeName } from "@/lib/normalize";
 import { normalizeSportForStorage } from "@/lib/bet-image-parser.server";
+import { resolveBookmakerAlias } from "@/lib/bookmaker-aliases.server";
 
 type Admin = Awaited<typeof import("@/integrations/supabase/client.server")>["supabaseAdmin"];
 
@@ -85,9 +86,7 @@ export function validateBetInput(input: BetRegistrationInput): { ok: boolean; mi
 
 /** Identificação da imagem de origem, por canal. */
 export type DuplicateImageRef =
-  | string
-  | null
-  | { fileUniqueId?: string | null; imageSha256?: string | null };
+  string | null | { fileUniqueId?: string | null; imageSha256?: string | null };
 
 /**
  * Motivos de possível duplicidade: mesma imagem (file_unique_id do Telegram
@@ -123,7 +122,6 @@ export async function findDuplicateReasons(
       .limit(1);
     if (sameHash?.length) reasons.push("Esta mesma imagem já foi registrada antes.");
   }
-
 
   const date = input.date ?? saoPauloDate();
   const { data: sameDay } = await admin
@@ -162,6 +160,9 @@ export type ResolvedLookups = {
   sportId: string | null;
 };
 
+/** Contexto opcional da aba/página, usado só para resolver apelidos de casas. */
+export type BookmakerContext = { hostname?: string | null; title?: string | null };
+
 /** Resolve (ou cria) todos os cadastros da aposta, com fallbacks opcionais. */
 export async function resolveBetLookups(
   admin: Admin,
@@ -172,8 +173,18 @@ export async function resolveBetLookups(
     tipsterId?: string | null;
     bankrollId?: string | null;
   },
+  bookmakerContext?: BookmakerContext,
 ): Promise<ResolvedLookups> {
+  // Apelido/domínio conhecido aponta para a casa canônica existente,
+  // sem criar uma nova linha em bookmakers.
+  const aliasHit = await resolveBookmakerAlias(admin as never, userId, {
+    rawBookmaker: input.bookmaker ?? null,
+    hostname: bookmakerContext?.hostname ?? null,
+    title: bookmakerContext?.title ?? null,
+  });
+
   const bookmakerId =
+    aliasHit?.bookmakerId ??
     (await resolveLookupId(admin, "bookmakers", userId, input.bookmaker)) ??
     fallbacks?.bookmakerId ??
     null;
@@ -217,6 +228,7 @@ export async function insertBet(
       tipsterId?: string | null;
       bankrollId?: string | null;
     };
+    bookmakerContext?: BookmakerContext;
   },
 ): Promise<InsertBetResult> {
   const validation = validateBetInput(input);
@@ -228,7 +240,13 @@ export async function insertBet(
     };
   }
 
-  const lookups = await resolveBetLookups(admin, userId, input, options.fallbacks);
+  const lookups = await resolveBetLookups(
+    admin,
+    userId,
+    input,
+    options.fallbacks,
+    options.bookmakerContext,
+  );
 
   const { data: bet, error } = await admin
     .from("bets")
