@@ -2,17 +2,126 @@
 
 @custom-variant dark (&:where(.dark, .dark *));
 
+/* ---------------------------------------------------------------------------
+   Tokens de tema (fonte única de verdade da aparência)
+   --------------------------------------------------------------------------- */
+:root {
+  --app-background: #f3f8f5;
+  --app-surface: #ffffff;
+  --app-surface-muted: #f8fbf9;
+  --app-foreground: #10211d;
+  --app-muted-foreground: #5e756d;
+  --app-border: #d4e4dc;
+  --app-primary: #087f5b;
+  --app-primary-foreground: #ffffff;
+  --app-accent: #e3f5ec;
+  --app-accent-foreground: #0a5c43;
+  --app-success: #087f5b;
+  --app-warning: #a65d00;
+  --app-danger: #b42338;
+  --app-focus-ring: rgba(8, 127, 91, 0.24);
+  --app-shadow: 0 12px 30px rgba(8, 45, 33, 0.06);
+  --app-shadow-overlay: 0 20px 50px rgba(8, 45, 33, 0.16);
+  --app-hover: rgba(8, 127, 91, 0.07);
+
+  /* Tokens semânticos consumidos pelos componentes shadcn */
+  --background: var(--app-background);
+  --foreground: var(--app-foreground);
+  --card: var(--app-surface);
+  --card-foreground: var(--app-foreground);
+  --popover: var(--app-surface);
+  --popover-foreground: var(--app-foreground);
+  --primary: var(--app-primary);
+  --primary-foreground: var(--app-primary-foreground);
+  --secondary: var(--app-surface-muted);
+  --secondary-foreground: var(--app-foreground);
+  --muted: var(--app-surface-muted);
+  --muted-foreground: var(--app-muted-foreground);
+  --accent: var(--app-accent);
+  --accent-foreground: var(--app-accent-foreground);
+  --destructive: var(--app-danger);
+  --destructive-foreground: #ffffff;
+  --border: var(--app-border);
+  --input: var(--app-border);
+  --ring: var(--app-primary);
+  --sidebar: var(--app-surface);
+  --sidebar-foreground: var(--app-foreground);
+  --sidebar-primary: var(--app-primary);
+  --sidebar-primary-foreground: var(--app-primary-foreground);
+  --sidebar-accent: var(--app-accent);
+  --sidebar-accent-foreground: var(--app-accent-foreground);
+  --sidebar-border: var(--app-border);
+  --sidebar-ring: var(--app-primary);
+  --radius: 0.75rem;
+}
+
+html.dark {
+  color-scheme: dark;
+
+  --app-background: #08110e;
+  --app-surface: #0d1a16;
+  --app-surface-muted: #10231d;
+  --app-foreground: #ecf7f2;
+  --app-muted-foreground: #9aafa8;
+  --app-border: #1f372f;
+  --app-primary: #3ee1a8;
+  --app-primary-foreground: #042219;
+  --app-accent: #102a21;
+  --app-accent-foreground: #bff3de;
+  --app-success: #67e8b8;
+  --app-warning: #ffc36b;
+  --app-danger: #ff9eaa;
+  --app-focus-ring: rgba(62, 225, 168, 0.28);
+  --app-shadow: 0 18px 45px rgba(0, 0, 0, 0.32);
+  --app-shadow-overlay: 0 22px 55px rgba(0, 0, 0, 0.45);
+  --app-hover: rgba(62, 225, 168, 0.08);
+
+  --destructive-foreground: #1a0c0f;
+}
+
+@theme inline {
+  --color-background: var(--background);
+  --color-foreground: var(--foreground);
+  --color-card: var(--card);
+  --color-card-foreground: var(--card-foreground);
+  --color-popover: var(--popover);
+  --color-popover-foreground: var(--popover-foreground);
+  --color-primary: var(--primary);
+  --color-primary-foreground: var(--primary-foreground);
+  --color-secondary: var(--secondary);
+  --color-secondary-foreground: var(--secondary-foreground);
+  --color-muted: var(--muted);
+  --color-muted-foreground: var(--muted-foreground);
+  --color-accent: var(--accent);
+  --color-accent-foreground: var(--accent-foreground);
+  --color-destructive: var(--destructive);
+  --color-destructive-foreground: var(--destructive-foreground);
+  --color-border: var(--border);
+  --color-input: var(--input);
+  --color-ring: var(--ring);
+  --color-sidebar: var(--sidebar);
+  --color-sidebar-foreground: var(--sidebar-foreground);
+  --color-sidebar-primary: var(--sidebar-primary);
+  --color-sidebar-primary-foreground: var(--sidebar-primary-foreground);
+  --color-sidebar-accent: var(--sidebar-accent);
+  --color-sidebar-accent-foreground: var(--sidebar-accent-foreground);
+  --color-sidebar-border: var(--sidebar-border);
+  --color-sidebar-ring: var(--sidebar-ring);
+}
+
 @layer base {
   * {
-    border-color: #d6e4da;
+    border-color: var(--app-border);
   }
 
   body {
-    background-color: #f4f8f5;
-    color: #062d20;
+    background-color: var(--app-background);
+    color: var(--app-foreground);
     font-family: "Manrope", ui-sans-serif, system-ui, sans-serif;
     text-rendering: optimizeLegibility;
-    transition: background-color 180ms ease, color 180ms ease;
+    transition:
+      background-color 160ms ease,
+      color 160ms ease;
   }
 
   h1,
@@ -21,182 +130,220 @@
     font-family: "Sora", ui-sans-serif, system-ui, sans-serif;
     letter-spacing: -0.02em;
   }
+
+  :focus-visible {
+    outline: 2px solid var(--app-primary);
+    outline-offset: 2px;
+  }
 }
 
-html.dark {
-  color-scheme: dark;
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
 }
 
-html.dark body {
-  background-color: #080b0f;
-  color: #f4f7fa;
+/* ---------------------------------------------------------------------------
+   Compatibilidade: utilitários literais herdados apontam para os tokens.
+   Mantido apenas como camada de tradução, sem novas cores fixas.
+   --------------------------------------------------------------------------- */
+.bg-white,
+.bg-white\/95,
+.bg-card,
+.bg-popover,
+.bg-background {
+  background-color: var(--app-surface) !important;
 }
 
-html.dark .bg-white,
-html.dark .bg-white\/95,
-html.dark .bg-slate-50,
-html.dark .bg-slate-50\/60,
-html.dark .bg-slate-50\/50,
-html.dark .bg-background,
-html.dark .bg-card,
-html.dark .bg-popover {
-  background-color: #10151b !important;
+.bg-slate-50,
+.bg-slate-50\/60,
+.bg-slate-50\/50,
+.bg-slate-100,
+.bg-slate-100\/80,
+.bg-sky-50,
+.bg-sky-50\/60,
+.bg-blue-50,
+.bg-muted,
+.bg-muted\/50 {
+  background-color: var(--app-surface-muted) !important;
 }
 
-html.dark .bg-slate-100,
-html.dark .bg-slate-100\/80,
-html.dark .bg-sky-50,
-html.dark .bg-sky-50\/60,
-html.dark .bg-blue-50,
-html.dark .bg-muted,
-html.dark .bg-muted\/50 {
-  background-color: #182028 !important;
+.text-slate-900,
+.text-slate-800,
+.text-slate-700,
+.text-foreground,
+.text-card-foreground,
+.text-popover-foreground {
+  color: var(--app-foreground) !important;
 }
 
-html.dark .text-slate-900,
-html.dark .text-slate-800,
-html.dark .text-slate-700,
-html.dark .text-foreground,
-html.dark .text-card-foreground,
-html.dark .text-popover-foreground {
-  color: #f4f7fa !important;
+.text-slate-600,
+.text-slate-500,
+.text-slate-400,
+.text-muted-foreground {
+  color: var(--app-muted-foreground) !important;
 }
 
-html.dark .text-slate-600,
-html.dark .text-slate-500,
-html.dark .text-slate-400,
-html.dark .text-muted-foreground {
-  color: #9ba8b7 !important;
+.border-slate-100,
+.border-slate-200,
+.border-slate-300,
+.border-sky-100,
+.border-sky-200,
+.border-sky-300,
+.border-input,
+.border-border {
+  border-color: var(--app-border) !important;
 }
 
-html.dark .border-slate-100,
-html.dark .border-slate-200,
-html.dark .border-slate-300,
-html.dark .border-sky-100,
-html.dark .border-sky-200,
-html.dark .border-sky-300,
-html.dark .border-input,
-html.dark .border-border {
-  border-color: #2a3540 !important;
+input,
+textarea,
+[role="combobox"],
+[data-slot="select-trigger"] {
+  background-color: var(--app-surface) !important;
+  color: var(--app-foreground) !important;
+  border-color: var(--app-border);
 }
 
-html.dark input,
-html.dark textarea,
-html.dark [role="combobox"],
-html.dark [data-slot="select-trigger"] {
-  background-color: #0a0e13 !important;
-  color: #f4f7fa !important;
+input::placeholder,
+textarea::placeholder {
+  color: var(--app-muted-foreground) !important;
+  opacity: 1;
 }
 
-html.dark input::placeholder,
-html.dark textarea::placeholder {
-  color: #71717a !important;
+input:focus-visible,
+textarea:focus-visible,
+[role="combobox"]:focus-visible,
+[data-slot="select-trigger"]:focus-visible,
+input:focus,
+textarea:focus {
+  border-color: var(--app-primary) !important;
+  box-shadow: 0 0 0 3px var(--app-focus-ring) !important;
+  outline: none;
 }
 
-html.dark .hover\:bg-slate-100:hover,
-html.dark .hover\:bg-slate-50:hover,
-html.dark .hover\:bg-white:hover {
-  background-color: #27272a !important;
+.hover\:bg-slate-100:hover,
+.hover\:bg-slate-50:hover,
+.hover\:bg-white:hover {
+  background-color: var(--app-hover) !important;
 }
 
-/* Light stays green; dark is a neutral black interface with blue accents. */
+/* ---------------------------------------------------------------------------
+   Superfícies do produto
+   --------------------------------------------------------------------------- */
 .kt-page {
-  background: radial-gradient(circle at 95% 0%, rgba(89, 255, 0, 0.08), transparent 28rem), #f4f8f5;
-}
-
-html.dark .kt-page {
   background:
-    radial-gradient(circle at 95% 0%, rgba(16, 185, 129, 0.13), transparent 28rem),
-    radial-gradient(circle at 15% 100%, rgba(14, 116, 144, 0.1), transparent 30rem), #080b0f;
+    radial-gradient(circle at 96% -4%, var(--app-accent), transparent 26rem),
+    var(--app-background);
 }
 
 .kt-card {
-  border-color: #c4ddcd !important;
-  box-shadow: 0 12px 30px rgba(3, 45, 28, 0.05);
-}
-
-html.dark .kt-card {
-  border-color: #293541 !important;
-  box-shadow: 0 18px 45px rgba(0, 0, 0, 0.32);
+  background-color: var(--app-surface);
+  border-color: var(--app-border) !important;
+  box-shadow: var(--app-shadow);
 }
 
 .kt-primary {
-  background: linear-gradient(115deg, #00df86 0%, #35f30b 58%, #b4f400 100%) !important;
-  border-color: #00b968 !important;
-  color: #03271c !important;
+  background: var(--app-primary) !important;
+  border-color: var(--app-primary) !important;
+  color: var(--app-primary-foreground) !important;
 }
 
 .kt-primary:hover {
-  filter: brightness(1.04);
+  filter: brightness(1.06);
 }
 
 .kt-outline {
-  border-color: #89ba9b !important;
-  color: #075b39 !important;
+  border-color: var(--app-border) !important;
+  color: var(--app-primary) !important;
+  background-color: transparent;
 }
 
-html.dark .kt-outline {
-  border-color: #355166 !important;
-  color: #b9e6ff !important;
+.kt-outline:hover {
+  background-color: var(--app-hover) !important;
 }
 
 .kt-eyebrow {
-  color: #00884a;
-  font-size: 0.65rem;
+  color: var(--app-primary);
+  font-size: 0.68rem;
   font-weight: 800;
   letter-spacing: 0.12em;
   text-transform: uppercase;
 }
 
-html.dark .kt-eyebrow {
-  color: #7dd3c7;
-}
-
 .kt-gradient-panel {
-  background: linear-gradient(110deg, #00dc85, #50f708 58%, #b2ee00);
-  border-color: #078c4d !important;
-  color: #03271c;
+  background: linear-gradient(
+    112deg,
+    var(--app-primary),
+    color-mix(in oklab, var(--app-primary) 78%, #0e6f7a)
+  );
+  border-color: var(--app-primary) !important;
+  color: var(--app-primary-foreground);
 }
 
-html.dark .kt-gradient-panel {
-  background: linear-gradient(110deg, #073b33, #075b48 58%, #0f766e);
-  border-color: #16816d !important;
-  color: #f8fafc;
+::selection {
+  background: var(--app-accent);
+  color: var(--app-foreground);
 }
 
-html.dark .kt-primary {
-  background: linear-gradient(115deg, #059669 0%, #10b981 58%, #14b8a6 100%) !important;
-  border-color: #34d399 !important;
-  color: #ffffff !important;
+/* Tabelas: ênfase baixa no cabeçalho e divisórias leves. */
+thead th {
+  color: var(--app-muted-foreground);
+  font-weight: 600;
 }
 
-html.dark input:focus,
-html.dark textarea:focus,
-html.dark [role="combobox"]:focus,
-html.dark [data-slot="select-trigger"]:focus {
-  border-color: #2dd4bf !important;
-  box-shadow: 0 0 0 3px rgba(20, 184, 166, 0.2);
+tbody tr {
+  border-color: var(--app-border);
 }
 
-html.dark ::selection {
-  background: #0f766e;
-  color: #ffffff;
+tbody tr:hover {
+  background-color: var(--app-hover);
 }
 
-html.dark [data-slot="dialog-content"],
-html.dark [data-slot="dropdown-menu-content"],
-html.dark [data-slot="select-content"] {
-  box-shadow: 0 18px 50px rgba(0, 0, 0, 0.42);
-  border-color: #2a3540 !important;
-  background-color: #10151b !important;
+/* Camadas flutuantes usam a mesma superfície e sombra do tema. */
+[data-slot="dialog-content"],
+[data-slot="alert-dialog-content"],
+[data-slot="dropdown-menu-content"],
+[data-slot="select-content"],
+[data-slot="popover-content"],
+[data-slot="tooltip-content"],
+[data-sonner-toast] {
+  background-color: var(--app-surface) !important;
+  color: var(--app-foreground) !important;
+  border-color: var(--app-border) !important;
+  box-shadow: var(--app-shadow-overlay);
 }
 
-/* The sidebar is rendered through a nested shadcn surface. Set that inner
-   surface explicitly so it always follows the selected application theme. */
+[data-slot="tooltip-content"] {
+  background-color: var(--app-foreground) !important;
+  color: var(--app-background) !important;
+}
+
+/* A sidebar é uma superfície shadcn aninhada: fixamos pelo token. */
 .app-sidebar [data-sidebar="sidebar"] {
-  background-color: #ffffff !important;
+  background-color: var(--app-surface) !important;
+  border-right: 1px solid var(--app-border);
 }
 
-html.dark .app-sidebar [data-sidebar="sidebar"] {
-  background-color: #0d1218 !important;
+/* Gráficos (recharts): grade, eixos e legendas seguem o tema. */
+.recharts-cartesian-grid line {
+  stroke: var(--app-border);
+}
+
+.recharts-text,
+.recharts-legend-item-text {
+  fill: var(--app-muted-foreground);
+  color: var(--app-muted-foreground) !important;
+}
+
+.recharts-default-tooltip {
+  background-color: var(--app-surface) !important;
+  border-color: var(--app-border) !important;
+  color: var(--app-foreground) !important;
+  border-radius: 0.6rem;
+  box-shadow: var(--app-shadow-overlay);
 }
