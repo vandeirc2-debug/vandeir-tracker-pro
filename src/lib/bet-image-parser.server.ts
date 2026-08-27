@@ -94,23 +94,23 @@ function parseJsonObject(content: string | null | undefined): VisionResponse {
   }
   
   let date = cleanText(parsed.date);
-  
-  // Normalização de data baseada no ano atual se vier incompleta (ex: "23/08")
+
+  // Normalização de data: sem ano na imagem usamos o ano atual em São Paulo.
   if (date && date.includes("/")) {
     const parts = date.split("/");
     const d = parts[0];
     const m = parts[1];
     const y = parts[2];
-    
+
     if (parts.length === 2 && d && m) {
-      // Formato DD/MM -> DD/MM/YYYY (Ano atual 2026)
-      date = `2026-${m.padStart(2, "0")}-${d.padStart(2, "0")}`;
+      date = `${currentYearInSaoPaulo()}-${m.padStart(2, "0")}-${d.padStart(2, "0")}`;
     } else if (parts.length === 3 && d && m && y) {
       let year = y;
       if (year.length === 2) year = `20${year}`;
       date = `${year}-${m.padStart(2, "0")}-${d.padStart(2, "0")}`;
     }
   }
+
 
   return {
     bookmaker: cleanText(parsed.bookmaker),
