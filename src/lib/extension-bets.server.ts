@@ -8,6 +8,11 @@ import {
   saoPauloDate,
   type BetRegistrationInput,
 } from "@/lib/bet-registration.server";
+import {
+  isGenericBookmakerName,
+  resolveBookmakerAlias,
+  type ResolvedBookmaker,
+} from "@/lib/bookmaker-aliases.server";
 
 /* eslint-disable @typescript-eslint/no-explicit-any */
 export type ExtensionDbClient = { from: (table: string) => any };
