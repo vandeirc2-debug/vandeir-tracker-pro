@@ -1,5 +1,7 @@
-:root {
-  color-scheme: light dark;
+/* Tema escuro é o padrão; data-theme no <html> decide claro/escuro. */
+:root,
+:root[data-theme="dark"] {
+  color-scheme: dark;
   --bg: #0b1220;
   --panel: #121c2e;
   --panel-2: #182540;
@@ -10,6 +12,17 @@
   --green-2: #14b8a6;
   --red: #ef4444;
   --amber: #f59e0b;
+  --on-primary: #04150f;
+  --error-bg: rgba(239, 68, 68, 0.12);
+  --error-border: rgba(239, 68, 68, 0.4);
+  --error-text: #ffd2d2;
+  --warn-bg: rgba(245, 158, 11, 0.12);
+  --warn-border: rgba(245, 158, 11, 0.45);
+  --warn-text: #ffe6bd;
+  --ok-bg: rgba(16, 185, 129, 0.12);
+  --ok-border: rgba(16, 185, 129, 0.45);
+  --ok-text: #c6ffe9;
+  --preview-bg: #05070c;
   font-family:
     ui-sans-serif,
     system-ui,
@@ -21,20 +34,30 @@
     sans-serif;
 }
 
-/* Tema claro seguindo a preferência do sistema, mesma paleta verde do painel. */
-@media (prefers-color-scheme: light) {
-  :root {
-    --bg: #f4f8f5;
-    --panel: #ffffff;
-    --panel-2: #eaf3ed;
-    --border: #c4ddcd;
-    --text: #062d20;
-    --muted: #4f6b5d;
-    --green: #00b968;
-    --green-2: #10b981;
-    --red: #d92d20;
-    --amber: #b45309;
-  }
+/* Tema claro: paleta verde do painel, com contraste AA em campos e alertas. */
+:root[data-theme="light"] {
+  color-scheme: light;
+  --bg: #f3f8f5;
+  --panel: #ffffff;
+  --panel-2: #e8f3ec;
+  --border: #c2d9cb;
+  --text: #10211d;
+  --muted: #4f6b5d;
+  --green: #087f5b;
+  --green-2: #0a9e70;
+  --red: #b42338;
+  --amber: #a65d00;
+  --on-primary: #ffffff;
+  --error-bg: #fdecee;
+  --error-border: rgba(180, 35, 56, 0.45);
+  --error-text: #8c1329;
+  --warn-bg: #fdf3e3;
+  --warn-border: rgba(166, 93, 0, 0.45);
+  --warn-text: #7a4400;
+  --ok-bg: #e3f5ec;
+  --ok-border: rgba(8, 127, 91, 0.45);
+  --ok-text: #05563d;
+  --preview-bg: #eef4f0;
 }
 
 * {
@@ -111,7 +134,14 @@ select {
   outline: none;
 }
 
-input:focus {
+input:focus,
+select:focus {
+  border-color: var(--green);
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--green) 26%, transparent);
+}
+
+button.ghost:hover,
+select:hover {
   border-color: var(--green);
 }
 
@@ -149,13 +179,13 @@ button:disabled {
 
 button.primary {
   background: linear-gradient(135deg, var(--green), var(--green-2));
-  color: #04150f;
+  color: var(--on-primary);
 }
 
 button.ghost {
-  background: transparent;
+  background: var(--panel);
   border-color: var(--border);
-  color: var(--muted);
+  color: var(--text);
 }
 
 button.danger {
@@ -190,7 +220,7 @@ button.danger {
   border: 1px solid var(--border);
   border-radius: 10px;
   overflow: hidden;
-  background: #000;
+  background: var(--preview-bg);
   max-height: 170px;
   display: flex;
   align-items: center;
@@ -212,21 +242,21 @@ button.danger {
 }
 
 .alert.error {
-  background: rgba(239, 68, 68, 0.12);
-  border: 1px solid rgba(239, 68, 68, 0.4);
-  color: #ffd2d2;
+  background: var(--error-bg);
+  border: 1px solid var(--error-border);
+  color: var(--error-text);
 }
 
 .alert.warn {
-  background: rgba(245, 158, 11, 0.12);
-  border: 1px solid rgba(245, 158, 11, 0.45);
-  color: #ffe6bd;
+  background: var(--warn-bg);
+  border: 1px solid var(--warn-border);
+  color: var(--warn-text);
 }
 
 .alert.ok {
-  background: rgba(16, 185, 129, 0.12);
-  border: 1px solid rgba(16, 185, 129, 0.45);
-  color: #c6ffe9;
+  background: var(--ok-bg);
+  border: 1px solid var(--ok-border);
+  color: var(--ok-text);
 }
 
 .alert ul {
@@ -278,4 +308,21 @@ button.danger {
 
 .hidden-input {
   display: none;
+}
+
+.theme-picker {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.theme-picker select {
+  width: auto;
+  padding: 5px 8px;
+  font-size: 11px;
+  font-weight: 600;
+  background: var(--panel);
+  color: var(--text);
+  border-color: var(--border);
+  cursor: pointer;
 }
