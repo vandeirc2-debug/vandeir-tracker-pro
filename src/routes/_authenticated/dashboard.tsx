@@ -790,20 +790,20 @@ function Dashboard() {
         </CardHeader>
         <CardContent>
           {calendarMode === "month" && (
-            <div className="mb-2 grid grid-cols-7 gap-1 text-center text-[10px] font-bold text-slate-500">
+            <div className="mb-3 grid grid-cols-7 gap-1 text-center text-xs font-bold text-slate-500 sm:text-sm">
               {WEEK_LABELS.map((label) => (
                 <span key={label}>{label}</span>
               ))}
             </div>
           )}
-          <div className="grid grid-cols-7 gap-1 sm:gap-1.5">
+          <div className="grid grid-cols-7 gap-1.5 sm:gap-2">
             {calendarCells.map((cell) => {
               const dim = !cell.isCurrentMonth || cell.isFuture || cell.profit === null;
               const positive = (cell.profit ?? 0) >= 0;
               return (
                 <div
                   key={cell.iso}
-                  className={`flex min-h-[62px] flex-col justify-between rounded-lg border p-1.5 ${
+                  className={`flex min-h-[76px] flex-col justify-between rounded-lg border p-2 sm:min-h-[84px] sm:p-2.5 ${
                     cell.isToday
                       ? "border-emerald-400 bg-emerald-50 ring-1 ring-emerald-400"
                       : dim
@@ -812,25 +812,25 @@ function Dashboard() {
                   }`}
                 >
                   <span
-                    className={`text-[10px] font-bold ${cell.isCurrentMonth ? "text-slate-600" : "text-slate-400"}`}
+                    className={`text-xs font-bold sm:text-sm ${cell.isCurrentMonth ? "text-slate-700" : "text-slate-400"}`}
                   >
                     {cell.day}
                   </span>
                   {cell.profit !== null && (
                     <span className="leading-tight">
-                      <span className="block text-[9px] text-slate-500">{cell.count} ap.</span>
+                      <span className="block text-xs text-slate-500">{cell.count} ap.</span>
                       <span
-                        className={`flex items-center gap-0.5 text-[10px] font-bold ${positive ? "text-emerald-600" : "text-red-600"}`}
+                        className={`flex items-center gap-0.5 text-xs font-bold sm:text-sm ${positive ? "text-emerald-600" : "text-red-600"}`}
                       >
                         {positive ? (
-                          <Check className="h-2.5 w-2.5" />
+                          <Check className="h-3 w-3 sm:h-3.5 sm:w-3.5" />
                         ) : (
-                          <X className="h-2.5 w-2.5" />
+                          <X className="h-3 w-3 sm:h-3.5 sm:w-3.5" />
                         )}
                         {formatCurrency(cell.profit, currency)}
                       </span>
                       {unitValue > 0 && (
-                        <span className="block text-[9px] text-slate-500">
+                        <span className="block text-xs text-slate-500">
                           {(cell.profit / unitValue).toFixed(2)}u
                         </span>
                       )}
