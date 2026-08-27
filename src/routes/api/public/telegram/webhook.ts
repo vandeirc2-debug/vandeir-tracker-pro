@@ -3,6 +3,12 @@ import { parseCaption } from "@/lib/telegram-caption";
 import { normalizeName } from "@/lib/normalize";
 import { normalizeSportForStorage } from "@/lib/bet-image-parser.server";
 import {
+  insertBet,
+  resolveLookupId,
+  saoPauloDate as saoPauloDateShared,
+} from "@/lib/bet-registration.server";
+
+import {
   answerCallback,
   deriveWebhookSecret,
   downloadPhotoAsDataUrl,
