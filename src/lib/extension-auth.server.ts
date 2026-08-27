@@ -3,14 +3,13 @@
 // o banco recebe apenas o hash SHA-256. O texto puro só existe na resposta HTTP.
 import { createHash, randomBytes, timingSafeEqual } from "crypto";
 
+/* eslint-disable @typescript-eslint/no-explicit-any */
 /** Cliente mínimo necessário — permite injetar um duplo nos testes. */
 export type ExtensionAdminClient = {
-  from: (table: string) => Record<string, (...args: never[]) => unknown>;
-  rpc: (
-    fn: string,
-    args: Record<string, unknown>,
-  ) => Promise<{ data: unknown; error: unknown }>;
+  from: (table: string) => any;
+  rpc: (fn: string, args: Record<string, unknown>) => Promise<{ data: any; error: any }>;
 };
+/* eslint-enable @typescript-eslint/no-explicit-any */
 
 export const PAIRING_CODE_TTL_MINUTES = 10;
 export const SESSION_TTL_DAYS = 90;
