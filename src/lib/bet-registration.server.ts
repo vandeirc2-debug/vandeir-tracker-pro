@@ -83,17 +83,27 @@ export function validateBetInput(input: BetRegistrationInput): { ok: boolean; mi
   return { ok: missing.length === 0, missing };
 }
 
+/** Identificação da imagem de origem, por canal. */
+export type DuplicateImageRef =
+  | string
+  | null
+  | { fileUniqueId?: string | null; imageSha256?: string | null };
+
 /**
- * Motivos de possível duplicidade: mesma imagem (file_unique_id) ou mesma
- * data/jogo/odd/stake/casa. Vazio = sem duplicidade aparente.
+ * Motivos de possível duplicidade: mesma imagem (file_unique_id do Telegram
+ * ou hash SHA-256 da extensão) ou mesma data/jogo/odd/stake/casa.
+ * Vazio = sem duplicidade aparente.
  */
 export async function findDuplicateReasons(
   admin: Admin,
   userId: string,
   input: BetRegistrationInput,
-  fileUniqueId: string | null,
+  imageRef: DuplicateImageRef = null,
 ): Promise<string[]> {
   const reasons: string[] = [];
+  const fileUniqueId = typeof imageRef === "string" ? imageRef : (imageRef?.fileUniqueId ?? null);
+  const imageSha256 = typeof imageRef === "string" ? null : (imageRef?.imageSha256 ?? null);
+
   if (fileUniqueId) {
     const { data: sameImage } = await admin
       .from("bets")
@@ -103,6 +113,17 @@ export async function findDuplicateReasons(
       .limit(1);
     if (sameImage?.length) reasons.push("Esta mesma imagem já foi registrada antes.");
   }
+
+  if (imageSha256) {
+    const { data: sameHash } = await admin
+      .from("bet_ingestions")
+      .select("id")
+      .eq("user_id", userId)
+      .eq("image_sha256", imageSha256)
+      .limit(1);
+    if (sameHash?.length) reasons.push("Esta mesma imagem já foi registrada antes.");
+  }
+
 
   const date = input.date ?? saoPauloDate();
   const { data: sameDay } = await admin
