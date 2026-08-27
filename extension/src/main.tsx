@@ -7,7 +7,6 @@ import {
   getDraftState,
   getLookupsCache,
   getToken,
-  isLookupsStale,
   setDraftState,
   setLookupsCache,
   setToken,
