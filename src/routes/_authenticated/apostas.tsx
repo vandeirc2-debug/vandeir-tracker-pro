@@ -902,7 +902,7 @@ function BetsPage() {
               {profitUnits >= 0 ? "+" : ""}
               {profitUnits.toFixed(2)}u
             </p>
-            <p className="mt-1 text-xs text-slate-500">lucro obtido em unidades</p>
+            <p className="mt-1 text-xs text-slate-500">lucro obtido em unidades (hoje/passado)</p>
           </CardContent>
         </Card>
 
@@ -919,7 +919,7 @@ function BetsPage() {
               {pendingUnits.toFixed(2)}u
             </p>
             <p className="mt-1 text-xs text-slate-500">
-              aguardando resultado (hoje/amanhã/futuro)
+              aguardando resultado (hoje/futuro)
             </p>
           </CardContent>
         </Card>
