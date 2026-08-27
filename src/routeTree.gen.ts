@@ -24,6 +24,7 @@ import { Route as AuthenticatedRelatoriosRouteImport } from './routes/_authentic
 import { Route as AuthenticatedTipstersRouteImport } from './routes/_authenticated/tipsters'
 import { Route as AuthenticatedTutoriaisRouteImport } from './routes/_authenticated/tutoriais'
 import { Route as ApiBetsScanRouteImport } from './routes/api/bets/scan'
+import { Route as ApiExtensionPairRouteImport } from './routes/api/extension/pair'
 import { Route as ApiExtensionPairingCodeRouteImport } from './routes/api/extension/pairing-code'
 import { Route as ApiTelegramReconnectRouteImport } from './routes/api/telegram/reconnect'
 import { Route as ApiTelegramRetryRouteImport } from './routes/api/telegram/retry'
@@ -106,6 +107,11 @@ const ApiBetsScanRoute = ApiBetsScanRouteImport.update({
   path: '/api/bets/scan',
   getParentRoute: () => rootRouteImport,
 } as any)
+const ApiExtensionPairRoute = ApiExtensionPairRouteImport.update({
+  id: '/api/extension/pair',
+  path: '/api/extension/pair',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const ApiExtensionPairingCodeRoute = ApiExtensionPairingCodeRouteImport.update({
   id: '/api/extension/pairing-code',
   path: '/api/extension/pairing-code',
@@ -149,6 +155,7 @@ export interface FileRoutesByFullPath {
   '/tipsters': typeof AuthenticatedTipstersRoute
   '/tutoriais': typeof AuthenticatedTutoriaisRoute
   '/api/bets/scan': typeof ApiBetsScanRoute
+  '/api/extension/pair': typeof ApiExtensionPairRoute
   '/api/extension/pairing-code': typeof ApiExtensionPairingCodeRoute
   '/api/telegram/reconnect': typeof ApiTelegramReconnectRoute
   '/api/telegram/retry': typeof ApiTelegramRetryRoute
@@ -170,6 +177,7 @@ export interface FileRoutesByTo {
   '/tipsters': typeof AuthenticatedTipstersRoute
   '/tutoriais': typeof AuthenticatedTutoriaisRoute
   '/api/bets/scan': typeof ApiBetsScanRoute
+  '/api/extension/pair': typeof ApiExtensionPairRoute
   '/api/extension/pairing-code': typeof ApiExtensionPairingCodeRoute
   '/api/telegram/reconnect': typeof ApiTelegramReconnectRoute
   '/api/telegram/retry': typeof ApiTelegramRetryRoute
@@ -193,6 +201,7 @@ export interface FileRoutesById {
   '/_authenticated/tipsters': typeof AuthenticatedTipstersRoute
   '/_authenticated/tutoriais': typeof AuthenticatedTutoriaisRoute
   '/api/bets/scan': typeof ApiBetsScanRoute
+  '/api/extension/pair': typeof ApiExtensionPairRoute
   '/api/extension/pairing-code': typeof ApiExtensionPairingCodeRoute
   '/api/telegram/reconnect': typeof ApiTelegramReconnectRoute
   '/api/telegram/retry': typeof ApiTelegramRetryRoute
@@ -216,6 +225,7 @@ export interface FileRouteTypes {
     | '/tipsters'
     | '/tutoriais'
     | '/api/bets/scan'
+    | '/api/extension/pair'
     | '/api/extension/pairing-code'
     | '/api/telegram/reconnect'
     | '/api/telegram/retry'
@@ -237,6 +247,7 @@ export interface FileRouteTypes {
     | '/tipsters'
     | '/tutoriais'
     | '/api/bets/scan'
+    | '/api/extension/pair'
     | '/api/extension/pairing-code'
     | '/api/telegram/reconnect'
     | '/api/telegram/retry'
@@ -259,6 +270,7 @@ export interface FileRouteTypes {
     | '/_authenticated/tipsters'
     | '/_authenticated/tutoriais'
     | '/api/bets/scan'
+    | '/api/extension/pair'
     | '/api/extension/pairing-code'
     | '/api/telegram/reconnect'
     | '/api/telegram/retry'
@@ -271,6 +283,7 @@ export interface RootRouteChildren {
   AuthenticatedRouteRoute: typeof AuthenticatedRouteRouteWithChildren
   AuthRoute: typeof AuthRoute
   ApiBetsScanRoute: typeof ApiBetsScanRoute
+  ApiExtensionPairRoute: typeof ApiExtensionPairRoute
   ApiExtensionPairingCodeRoute: typeof ApiExtensionPairingCodeRoute
   ApiTelegramReconnectRoute: typeof ApiTelegramReconnectRoute
   ApiTelegramRetryRoute: typeof ApiTelegramRetryRoute
@@ -385,6 +398,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ApiBetsScanRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/api/extension/pair': {
+      id: '/api/extension/pair'
+      path: '/api/extension/pair'
+      fullPath: '/api/extension/pair'
+      preLoaderRoute: typeof ApiExtensionPairRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/api/extension/pairing-code': {
       id: '/api/extension/pairing-code'
       path: '/api/extension/pairing-code'
@@ -459,6 +479,7 @@ const rootRouteChildren: RootRouteChildren = {
   AuthenticatedRouteRoute: AuthenticatedRouteRouteWithChildren,
   AuthRoute: AuthRoute,
   ApiBetsScanRoute: ApiBetsScanRoute,
+  ApiExtensionPairRoute: ApiExtensionPairRoute,
   ApiExtensionPairingCodeRoute: ApiExtensionPairingCodeRoute,
   ApiTelegramReconnectRoute: ApiTelegramReconnectRoute,
   ApiTelegramRetryRoute: ApiTelegramRetryRoute,
