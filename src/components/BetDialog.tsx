@@ -239,6 +239,36 @@ export function BetDialog({
 
         <form className="grid gap-x-4 gap-y-4 pt-1 sm:grid-cols-2" onSubmit={submit}>
           {!bet && <BetImageScan onScanned={applyScan} />}
+          {boost && (boost.boost_label || boost.boost_percent || boost.boost_amount) && (
+            <div className="rounded-xl border border-border bg-muted/40 p-3 text-sm sm:col-span-2">
+              <p className="kt-eyebrow mb-2">{boost.boost_label ?? "Promoção de odds detectada"}</p>
+              <div className="grid gap-1 sm:grid-cols-2">
+                <span className="text-muted-foreground">
+                  Odd base: <strong className="text-foreground">{fmtOdd(boost.odd_base)}</strong>
+                </span>
+                <span className="text-muted-foreground">
+                  Aumento:{" "}
+                  <strong className="text-foreground">
+                    {boost.boost_percent != null ? `${boost.boost_percent}%` : "—"}
+                    {boost.boost_amount != null ? ` / ${fmtBrl(boost.boost_amount)}` : ""}
+                  </strong>
+                </span>
+                <span className="text-muted-foreground">
+                  Retorno total:{" "}
+                  <strong className="text-foreground">{fmtBrl(boost.potential_return)}</strong>
+                </span>
+                <span className="font-bold text-emerald-600 dark:text-emerald-300">
+                  Odd efetiva a registrar: {fmtOdd(resolveFinalOdd(boost.odd))}
+                </span>
+              </div>
+              {boost.needs_review && (
+                <p className="mt-2 text-xs font-semibold text-amber-600 dark:text-amber-300">
+                  {boost.review_warnings?.[0] ??
+                    "Revise manualmente: não confirmei a regra desta promoção."}
+                </p>
+              )}
+            </div>
+          )}
           <div className="space-y-1.5">
             <Label htmlFor="bet-date" className="kt-eyebrow">
               Data da aposta
