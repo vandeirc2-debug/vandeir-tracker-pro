@@ -32,6 +32,8 @@ export type BoostResolution = {
 
 const BOOST_LABEL = /(turbinad|aumentad|aument|boost|bonus\s+de\s+odds?|super\s*odd|odd\s*extra)/i;
 const PROFIT_LABEL = /(ganho|lucro|premio)/i;
+// Rótulos de turbo aplicam o percentual sobre o lucro (Aposta Turbinada, CA turbinada, +25% turbo…).
+const TURBO_LABEL = /(turbinad|turbo|aumentad)/i;
 
 /** Remove acentos para comparar rótulos sem depender da composição Unicode. */
 function foldLabel(value: string): string {
