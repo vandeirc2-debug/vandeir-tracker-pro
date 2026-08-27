@@ -161,11 +161,12 @@ function setDefaultBankroll(tables: Record<string, Row[]>, userId: string, name:
 }
 
 describe("scanExtensionBet", () => {
-  it("preenche a banca padrão do usuário no rascunho", async () => {
+  it("começa em Banca padrão e ignora o fallback do Telegram", async () => {
     const { admin, tables } = makeDb();
     setDefaultBankroll(tables, "user-1", "Banca Principal");
     const result = await scanExtensionBet(admin, "user-1", PNG, scanDeps);
-    expect(result.bet.bankroll).toBe("Banca Principal");
+    expect(result.bet.bankroll).toBeNull();
+    expect(tables["telegram_prefs"]![0]!["last_bankroll_id"]).toBeTruthy();
   });
 
   it("deixa a banca vazia quando o usuário não tem banca padrão", async () => {
@@ -249,11 +250,26 @@ describe("confirmExtensionBet", () => {
     expect(tables["extension_bet_drafts"]![0]!["status"]).toBe("confirmed");
   });
 
+  it("salva bankroll_id null quando a extensão escolhe Banca padrão", async () => {
+    const { admin, tables } = makeDb();
+    setDefaultBankroll(tables, "user-1", "Banca Principal");
+    const scan = await scanExtensionBet(admin, "user-1", PNG, scanDeps);
+
+    await confirmExtensionBet(admin, "user-1", {
+      draftId: scan.draftId,
+      bet: { ...reviewedBet, bankroll: null },
+    });
+
+    const bet = tables["bets"]![0]!;
+    expect(bet["bankroll_id"]).toBeNull();
+    expect(tables["bankrolls"]!.some((row) => row["name"] === "Banca padrão")).toBe(false);
+  });
+
   it("preserva a banca editada manualmente no formulário", async () => {
     const { admin, tables } = makeDb();
     const defaultId = setDefaultBankroll(tables, "user-1", "Banca Principal");
     const scan = await scanExtensionBet(admin, "user-1", PNG, scanDeps);
-    expect(scan.bet.bankroll).toBe("Banca Principal");
+    expect(scan.bet.bankroll).toBeNull();
 
     await confirmExtensionBet(admin, "user-1", {
       draftId: scan.draftId,
