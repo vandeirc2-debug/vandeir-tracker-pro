@@ -190,6 +190,7 @@ function CasasDeApostasPage() {
   const remove = useDeleteLookup("bookmakers");
   const currency = profile?.currency ?? "BRL";
   const [name, setName] = useState("");
+  const [aliasTarget, setAliasTarget] = useState<{ id: string; name: string } | null>(null);
 
   const rows = useMemo(() => {
     const list = bookmakers.map((bookmaker) => ({
