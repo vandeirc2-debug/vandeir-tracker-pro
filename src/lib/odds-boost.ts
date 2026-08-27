@@ -152,11 +152,15 @@ export function resolveEffectiveOdd(input: BoostInput): BoostResolution {
     );
   }
 
+  // Sem retorno exibido (ex.: bilhete perdido), o retorno potencial vem da odd efetiva.
+  const resolvedReturn =
+    finalReturn ?? potentialReturn ?? (odd && stake ? round2(odd * stake) : null);
+
   return {
     odd,
     oddBase,
     stake,
-    potentialReturn: finalReturn ?? potentialReturn,
+    potentialReturn: resolvedReturn,
     boostPercent,
     boostAmount,
     boostLabel,
