@@ -35,6 +35,41 @@ export type Database = {
         }
         Relationships: []
       }
+      bet_ingestions: {
+        Row: {
+          bet_id: string
+          created_at: string
+          id: string
+          image_sha256: string | null
+          source: string
+          user_id: string
+        }
+        Insert: {
+          bet_id: string
+          created_at?: string
+          id?: string
+          image_sha256?: string | null
+          source: string
+          user_id: string
+        }
+        Update: {
+          bet_id?: string
+          created_at?: string
+          id?: string
+          image_sha256?: string | null
+          source?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "bet_ingestions_bet_id_fkey"
+            columns: ["bet_id"]
+            isOneToOne: false
+            referencedRelation: "bets"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       bets: {
         Row: {
           bankroll_id: string | null
@@ -153,6 +188,47 @@ export type Database = {
           user_id?: string
         }
         Relationships: []
+      }
+      extension_bet_drafts: {
+        Row: {
+          bet_id: string | null
+          created_at: string
+          expires_at: string
+          id: string
+          image_sha256: string
+          payload: Json
+          status: string
+          user_id: string
+        }
+        Insert: {
+          bet_id?: string | null
+          created_at?: string
+          expires_at?: string
+          id?: string
+          image_sha256: string
+          payload?: Json
+          status?: string
+          user_id: string
+        }
+        Update: {
+          bet_id?: string | null
+          created_at?: string
+          expires_at?: string
+          id?: string
+          image_sha256?: string
+          payload?: Json
+          status?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "extension_bet_drafts_bet_id_fkey"
+            columns: ["bet_id"]
+            isOneToOne: false
+            referencedRelation: "bets"
+            referencedColumns: ["id"]
+          },
+        ]
       }
       extension_pairing_codes: {
         Row: {
