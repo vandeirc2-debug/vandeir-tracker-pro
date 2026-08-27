@@ -50,13 +50,15 @@ export function useProfile() {
         })
         .select("id, display_name, avatar_url, initial_bankroll, unit_value, currency")
         .single();
-      
+
       if (insertError) throw insertError;
 
       // Seed default sports and bookmakers for new users only once
       await Promise.allSettled([
         supabase.from("sports").insert(DEFAULT_SPORTS.map((name) => ({ name, user_id: user!.id }))),
-        supabase.from("bookmakers").insert(DEFAULT_BOOKMAKERS.map((name) => ({ name, user_id: user!.id }))),
+        supabase
+          .from("bookmakers")
+          .insert(DEFAULT_BOOKMAKERS.map((name) => ({ name, user_id: user!.id }))),
       ]);
 
       return inserted as Profile;
@@ -156,10 +158,7 @@ export function useLookup(table: LookupTable) {
 
 /** Busca cadastro equivalente (mesma chave normalizada) do usuário. */
 async function findEquivalentRow(table: LookupTable, userId: string, name: string) {
-  const { data, error } = await supabase
-    .from(table)
-    .select("id, name")
-    .eq("user_id", userId);
+  const { data, error } = await supabase.from(table).select("id, name").eq("user_id", userId);
   if (error) throw error;
   const key = normalizeName(name);
   return ((data ?? []) as NamedRow[]).find((row) => normalizeName(row.name) === key);
@@ -214,7 +213,6 @@ export function useDeleteLookup(table: LookupTable) {
     },
   });
 }
-
 
 export function useCreateLookup(table: LookupTable) {
   const { user } = useAuth();
@@ -334,7 +332,6 @@ function linkExpiry() {
   return new Date(Date.now() + 30 * 60 * 1000).toISOString();
 }
 
-
 export function useTelegramLink() {
   const { user } = useAuth();
   return useQuery({
@@ -407,7 +404,9 @@ export function useTelegramWebhookReconnect() {
       try {
         payload = JSON.parse(text) as { error?: string; webhookUrl?: string; silent?: boolean };
       } catch {
-        throw new Error("O servidor não conseguiu atualizar o bot. Confira as variáveis do Vercel.");
+        throw new Error(
+          "O servidor não conseguiu atualizar o bot. Confira as variáveis do Vercel.",
+        );
       }
       if (!response.ok) {
         const error = new Error(payload.error ?? "Não consegui atualizar o bot.");
@@ -508,6 +507,69 @@ export function useSaveFinancialTransaction() {
       if (error) throw error;
     },
     onSuccess: () => qc.invalidateQueries({ queryKey: ["financial_transactions"] }),
+  });
+}
+
+export type TelegramPrefs = {
+  max_open_bets: number;
+  max_stake: number;
+  max_daily_loss: number;
+  max_red_streak: number;
+  max_house_exposure: number;
+  alerts_muted_until: string | null;
+};
+
+/** Limites de risco do usuário (mesma fonte usada pelos alertas do bot). */
+export function useTelegramPrefs() {
+  const { user } = useAuth();
+  return useQuery({
+    queryKey: ["telegram_prefs", user?.id],
+    enabled: !!user,
+    queryFn: async (): Promise<TelegramPrefs | null> => {
+      const { data, error } = await supabase
+        .from("telegram_prefs")
+        .select(
+          "max_open_bets, max_stake, max_daily_loss, max_red_streak, max_house_exposure, alerts_muted_until",
+        )
+        .eq("user_id", user!.id)
+        .maybeSingle();
+      if (error) throw error;
+      if (!data) return null;
+      return {
+        max_open_bets: Number(data.max_open_bets ?? 0),
+        max_stake: Number(data.max_stake ?? 0),
+        max_daily_loss: Number(data.max_daily_loss ?? 0),
+        max_red_streak: Number(data.max_red_streak ?? 0),
+        max_house_exposure: Number(data.max_house_exposure ?? 0),
+        alerts_muted_until: data.alerts_muted_until ?? null,
+      };
+    },
+  });
+}
+
+export type ExtensionSessionRow = {
+  id: string;
+  label: string | null;
+  created_at: string;
+  expires_at: string;
+};
+
+/** Sessões ativas da extensão Chrome (sem expor códigos de pareamento). */
+export function useExtensionSessions() {
+  const { user } = useAuth();
+  return useQuery({
+    queryKey: ["extension_sessions", user?.id],
+    enabled: !!user,
+    queryFn: async (): Promise<ExtensionSessionRow[]> => {
+      const { data, error } = await supabase
+        .from("extension_sessions")
+        .select("id, label, created_at, expires_at")
+        .is("revoked_at", null)
+        .gt("expires_at", new Date().toISOString())
+        .order("created_at", { ascending: false });
+      if (error) throw error;
+      return (data ?? []) as ExtensionSessionRow[];
+    },
   });
 }
 
