@@ -43,14 +43,17 @@ describe("detectBookmaker", () => {
 
   it("detecta apelido no título", () => {
     expect(
-      detectBookmaker([esportiva, pitaco], { hostname: "site.desconhecido.com", title: "ESPORTIVAVIP | Apostas" }),
+      detectBookmaker([esportiva, pitaco], {
+        hostname: "site.desconhecido.com",
+        title: "ESPORTIVAVIP | Apostas",
+      }),
     ).toMatchObject({ name: "Esportiva", source: "alias" });
   });
 
   it("detecta nome canônico no título", () => {
-    expect(
-      detectBookmaker([pitaco], { hostname: null, title: "Pitaco - esportes" }),
-    ).toMatchObject({ name: "Pitaco", source: "canonical-name" });
+    expect(detectBookmaker([pitaco], { hostname: null, title: "Pitaco - esportes" })).toMatchObject(
+      { name: "Pitaco", source: "canonical-name" },
+    );
   });
 
   it("retorna null sem correspondência", () => {
@@ -67,6 +70,8 @@ describe("detectBookmaker", () => {
       name: "Outra",
       aliases: [{ value: "ESPORTIVAVIP", kind: "label" }],
     };
-    expect(detectBookmaker([esportiva, other], { hostname: null, title: "ESPORTIVAVIP" })).toBeNull();
+    expect(
+      detectBookmaker([esportiva, other], { hostname: null, title: "ESPORTIVAVIP" }),
+    ).toBeNull();
   });
 });

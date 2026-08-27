@@ -124,7 +124,12 @@ export function resolveBookmakerFrom(
     if (nameHits.length === 1) {
       const row = allowed(nameHits[0]!.id);
       if (row) {
-        return { bookmakerId: row.id, name: row.name, source: "canonical-name", confidence: "high" };
+        return {
+          bookmakerId: row.id,
+          name: row.name,
+          source: "canonical-name",
+          confidence: "high",
+        };
       }
     }
     if (nameHits.length > 1) return null;

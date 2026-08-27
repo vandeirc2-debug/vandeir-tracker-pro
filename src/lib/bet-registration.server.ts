@@ -86,9 +86,7 @@ export function validateBetInput(input: BetRegistrationInput): { ok: boolean; mi
 
 /** Identificação da imagem de origem, por canal. */
 export type DuplicateImageRef =
-  | string
-  | null
-  | { fileUniqueId?: string | null; imageSha256?: string | null };
+  string | null | { fileUniqueId?: string | null; imageSha256?: string | null };
 
 /**
  * Motivos de possível duplicidade: mesma imagem (file_unique_id do Telegram
@@ -124,7 +122,6 @@ export async function findDuplicateReasons(
       .limit(1);
     if (sameHash?.length) reasons.push("Esta mesma imagem já foi registrada antes.");
   }
-
 
   const date = input.date ?? saoPauloDate();
   const { data: sameDay } = await admin

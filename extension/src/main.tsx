@@ -266,7 +266,9 @@ function App() {
       setDraftId(result.draftId);
       // Casa: canônica do backend; senão a detectada na aba. Nunca sobrescreve edição manual.
       const canonical =
-        result.bet.bookmaker ?? (bookmakerTouched.current ? bet.bookmaker : detection?.name) ?? null;
+        result.bet.bookmaker ??
+        (bookmakerTouched.current ? bet.bookmaker : detection?.name) ??
+        null;
       const next: BetDraft = { ...EMPTY_BET, ...result.bet, bookmaker: canonical };
       setBet(next);
       setBankrollMode(result.bet.bankroll ? "other" : "default");

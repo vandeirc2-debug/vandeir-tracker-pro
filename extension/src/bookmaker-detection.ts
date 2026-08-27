@@ -80,8 +80,10 @@ export function detectBookmaker(
     for (const bookmaker of usable) {
       for (const alias of bookmaker.aliases) {
         if (alias.kind !== "domain") continue;
-        if (normalizeHostname(alias.value) === host) exact.push({ bookmaker, matchedValue: alias.value });
-        else if (hostnameMatchesDomain(host, alias.value)) sub.push({ bookmaker, matchedValue: alias.value });
+        if (normalizeHostname(alias.value) === host)
+          exact.push({ bookmaker, matchedValue: alias.value });
+        else if (hostnameMatchesDomain(host, alias.value))
+          sub.push({ bookmaker, matchedValue: alias.value });
       }
     }
     const hit = unique(exact) ?? unique(sub);
