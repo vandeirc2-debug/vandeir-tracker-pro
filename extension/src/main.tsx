@@ -95,6 +95,10 @@ function App() {
   const [bankrollMode, setBankrollMode] = useState<"default" | "other">("default");
   const [savedBet, setSavedBet] = useState<Record<string, unknown> | null>(null);
   const [dragOver, setDragOver] = useState(false);
+  const [lookups, setLookups] = useState<LookupBookmaker[]>([]);
+  const [page, setPage] = useState<PageContext>({ hostname: null, title: null });
+  const [detection, setDetection] = useState<Detection | null>(null);
+  const bookmakerTouched = useRef(false);
   const fileRef = useRef<HTMLInputElement>(null);
 
   const persist = useCallback(
@@ -123,11 +127,41 @@ function App() {
         if (saved.bet) {
           setBet(saved.bet);
           setBankrollMode(saved.bet.bankroll ? "other" : "default");
+          if (saved.bet.bookmaker) bookmakerTouched.current = true;
         }
         setStage(saved.stage === "review" && saved.bet ? "review" : "ready");
         return;
       }
       setStage("ready");
+    })();
+  }, []);
+
+  // Casas do usuário (cache local 12h) + detecção da aba ativa.
+  useEffect(() => {
+    void (async () => {
+      const token = await getToken();
+      if (!token) return;
+      const context = await readActiveTab();
+      setPage(context);
+
+      const cache = await getLookupsCache();
+      if (cache) setLookups(cache.bookmakers);
+      let list = cache?.bookmakers ?? [];
+      if (isLookupsStale(cache)) {
+        try {
+          const fresh = await api.getLookups();
+          list = fresh.bookmakers;
+          setLookups(list);
+          await setLookupsCache({
+            bookmakers: list,
+            updatedAt: fresh.updatedAt,
+            fetchedAt: Date.now(),
+          });
+        } catch {
+          // Segue com o cache local, se existir.
+        }
+      }
+      setDetection(detectBookmaker(list, context));
     })();
   }, []);
 
