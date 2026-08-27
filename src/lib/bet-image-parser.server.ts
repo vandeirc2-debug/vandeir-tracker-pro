@@ -20,6 +20,24 @@ const AI_GATEWAY_URL = "https://ai.gateway.lovable.dev/v1/chat/completions";
 const DEFAULT_VISION_MODEL = "google/gemini-2.5-flash";
 const SAO_PAULO_TIMEZONE = "America/Sao_Paulo";
 
+const saoPauloDateFormatter = new Intl.DateTimeFormat("en-CA", {
+  timeZone: SAO_PAULO_TIMEZONE,
+  year: "numeric",
+  month: "2-digit",
+  day: "2-digit",
+});
+
+/** Data atual (YYYY-MM-DD) em America/Sao_Paulo, calculada em tempo de execução. */
+export function currentDateInSaoPaulo(now: Date = new Date()): string {
+  return saoPauloDateFormatter.format(now);
+}
+
+/** Ano atual em America/Sao_Paulo. */
+export function currentYearInSaoPaulo(now: Date = new Date()): string {
+  return currentDateInSaoPaulo(now).slice(0, 4);
+}
+
+
 const EXTRACTION_PROMPT = `Você extrai dados de prints de bilhetes de apostas, incluindo apostas MÚLTIPLAS. Analise o bilhete de aposta e retorne SOMENTE um objeto JSON válido, sem markdown.
 
 IMPORTANTE PARA MÚLTIPLAS: Se o bilhete for uma aposta múltipla (vários jogos no mesmo bilhete), no campo "entry" você deve listar TODAS as seleções separadas por " / ". Exemplo: "Team Spirit / Bilibili Gaming / Palmeiras / Barcelona".
