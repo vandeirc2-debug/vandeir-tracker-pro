@@ -24,9 +24,9 @@ export const Route = createFileRoute("/api/extension/bets/scan")({
           return Response.json({ error: INVALID_SESSION_MESSAGE }, { status: 401 });
         }
 
-        let body: { image?: unknown };
+        let body: { image?: unknown; hostname?: unknown; title?: unknown };
         try {
-          body = (await request.json()) as { image?: unknown };
+          body = (await request.json()) as { image?: unknown; hostname?: unknown; title?: unknown };
         } catch {
           return Response.json({ error: "Não consegui ler o envio." }, { status: 400 });
         }
@@ -39,10 +39,14 @@ export const Route = createFileRoute("/api/extension/bets/scan")({
           );
         }
 
+        const text = (value: unknown): string | null =>
+          typeof value === "string" && value.trim() ? value.trim().slice(0, 300) : null;
+
         try {
           const result = await scanExtensionBet(supabaseAdmin as never, userId, body.image, {
             parseImage: (dataUrl, referenceDate) =>
               parseBetFromImageWithVerification(dataUrl, undefined, lovableKey, { referenceDate }),
+            context: { hostname: text(body.hostname), title: text(body.title) },
           });
           return Response.json(result);
         } catch (error) {
