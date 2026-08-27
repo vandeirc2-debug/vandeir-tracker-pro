@@ -275,6 +275,17 @@ function BetsPage() {
   const pendingBets = useMemo(() => filtered.filter((b) => b.status === "pendente"), [filtered]);
   const pendingStake = pendingBets.reduce((sum, b) => sum + b.stake, 0);
 
+  // Unidades: 1 unidade = stake média das apostas resolvidas (base estável).
+  // Ganhos em unidades consideram apenas apostas resolvidas (nunca amanhã/futuro).
+  // Pendente em unidades considera apenas pendentes de hoje/amanhã/futuro.
+  const unitBase = stats.avgStake > 0 ? stats.avgStake : 1;
+  const todayStr = getLocalDateString();
+  const profitUnits = stats.profit / unitBase;
+  const pendingUnitsStake = pendingBets
+    .filter((b) => b.bet_date >= todayStr)
+    .reduce((sum, b) => sum + b.stake, 0);
+  const pendingUnits = pendingUnitsStake / unitBase;
+
   // Casa canônica (Qualidade dos Dados): variações de maiúsculas, acentos e
   // espaços compartilham a mesma chave normalizada e caem no mesmo grupo.
   const houseOf = useMemo(() => {
@@ -880,7 +891,13 @@ function BetsPage() {
             >
               {formatCurrency(stats.profit, currency)}
             </p>
-            <p className="mt-1 text-xs text-slate-500">lucro obtido</p>
+            <p
+              className={`mt-1 text-sm font-bold ${stats.profit >= 0 ? "text-emerald-500" : "text-red-500"}`}
+            >
+              {profitUnits >= 0 ? "+" : ""}
+              {profitUnits.toFixed(2)}u
+            </p>
+            <p className="mt-1 text-xs text-slate-500">lucro obtido em unidades</p>
           </CardContent>
         </Card>
 
@@ -893,7 +910,12 @@ function BetsPage() {
             <p className="mt-4 text-3xl font-bold text-amber-500">
               {formatCurrency(pendingStake, currency)}
             </p>
-            <p className="mt-1 text-xs text-slate-500">aguardando resultado</p>
+            <p className="mt-1 text-sm font-bold text-amber-500">
+              {pendingUnits.toFixed(2)}u
+            </p>
+            <p className="mt-1 text-xs text-slate-500">
+              aguardando resultado (hoje/amanhã/futuro)
+            </p>
           </CardContent>
         </Card>
       </div>

@@ -623,7 +623,7 @@ function PendentesHojePage() {
                                     Resultado
                                   </Button>
                                 </PopoverTrigger>
-                                <PopoverContent align="end" className="w-56">
+                                <PopoverContent align="end" className="w-56 bg-white dark:bg-zinc-900">
                                   {actions}
                                 </PopoverContent>
                               </Popover>
