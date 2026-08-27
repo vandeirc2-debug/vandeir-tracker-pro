@@ -144,9 +144,13 @@ export async function authenticateExtensionToken(
     .eq("token_hash", tokenHash)
     .maybeSingle();
 
-  const row = data as
-    | { id: string; user_id: string; token_hash: string; expires_at: string; revoked_at: string | null }
-    | null;
+  const row = data as {
+    id: string;
+    user_id: string;
+    token_hash: string;
+    expires_at: string;
+    revoked_at: string | null;
+  } | null;
   if (error || !row) throw new Error(INVALID_SESSION_MESSAGE);
   if (!safeHashEquals(row.token_hash, tokenHash)) throw new Error(INVALID_SESSION_MESSAGE);
   if (row.revoked_at) throw new Error(INVALID_SESSION_MESSAGE);

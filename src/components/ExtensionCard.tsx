@@ -47,8 +47,13 @@ export function ExtensionCard() {
         method: "POST",
         headers: { Authorization: `Bearer ${token}` },
       });
-      const payload = (await response.json()) as { code?: string; expiresAt?: string; error?: string };
-      if (!response.ok || !payload.code) throw new Error(payload.error ?? "Não consegui gerar o código.");
+      const payload = (await response.json()) as {
+        code?: string;
+        expiresAt?: string;
+        error?: string;
+      };
+      if (!response.ok || !payload.code)
+        throw new Error(payload.error ?? "Não consegui gerar o código.");
 
       setCode(payload.code);
       setExpiresAt(payload.expiresAt ?? null);
