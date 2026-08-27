@@ -1,3 +1,4 @@
+import { randomUUID } from "crypto";
 import { describe, expect, it } from "vitest";
 import {
   confirmExtensionBet,
@@ -38,7 +39,7 @@ function makeDb() {
       if (op === "insert") {
         seq += 1;
         const created = {
-          id: `${table}-${seq}`,
+          id: randomUUID(),
           created_at: new Date().toISOString(),
           ...(payload ?? {}),
         };
@@ -118,7 +119,9 @@ const scanDeps = { parseImage: async () => parsedBet };
 describe("decodeImageDataUrl", () => {
   it("aceita JPG, PNG e WebP", () => {
     for (const mime of ["image/jpeg", "image/jpg", "image/png", "image/webp"]) {
-      const decoded = decodeImageDataUrl(`data:${mime};base64,${Buffer.from("x").toString("base64")}`);
+      const decoded = decodeImageDataUrl(
+        `data:${mime};base64,${Buffer.from("x").toString("base64")}`,
+      );
       expect(decoded.sha256).toHaveLength(64);
     }
   });
