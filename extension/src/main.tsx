@@ -113,6 +113,7 @@ function App() {
       setImageDataUrl(dataUrl);
       setDraftId(null);
       setBet(EMPTY_BET);
+    setBankrollMode("default");
       setStage("ready");
       await persist({ imageDataUrl: dataUrl, stage: "ready" });
     },
@@ -142,6 +143,7 @@ function App() {
         setImageDataUrl(null);
         setDraftId(null);
         setBet(EMPTY_BET);
+    setBankrollMode("default");
         setStage("connect");
         setError(err.message);
         return;
@@ -183,6 +185,7 @@ function App() {
     setImageDataUrl(null);
     setDraftId(null);
     setBet(EMPTY_BET);
+    setBankrollMode("default");
     setDuplicateReasons(null);
     setError(null);
     setStage("connect");
@@ -197,6 +200,7 @@ function App() {
       const result = await api.scan(imageDataUrl);
       setDraftId(result.draftId);
       setBet({ ...EMPTY_BET, ...result.bet });
+      setBankrollMode(result.bet.bankroll ? "other" : "default");
       if (result.duplicate && result.duplicateReasons.length) {
         setDuplicateReasons(result.duplicateReasons);
       }
@@ -238,6 +242,7 @@ function App() {
     setImageDataUrl(null);
     setDraftId(null);
     setBet(EMPTY_BET);
+    setBankrollMode("default");
     setDuplicateReasons(null);
     setError(null);
     await clearDraftState();
