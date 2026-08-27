@@ -50,13 +50,15 @@ export function useProfile() {
         })
         .select("id, display_name, avatar_url, initial_bankroll, unit_value, currency")
         .single();
-      
+
       if (insertError) throw insertError;
 
       // Seed default sports and bookmakers for new users only once
       await Promise.allSettled([
         supabase.from("sports").insert(DEFAULT_SPORTS.map((name) => ({ name, user_id: user!.id }))),
-        supabase.from("bookmakers").insert(DEFAULT_BOOKMAKERS.map((name) => ({ name, user_id: user!.id }))),
+        supabase
+          .from("bookmakers")
+          .insert(DEFAULT_BOOKMAKERS.map((name) => ({ name, user_id: user!.id }))),
       ]);
 
       return inserted as Profile;
@@ -156,10 +158,7 @@ export function useLookup(table: LookupTable) {
 
 /** Busca cadastro equivalente (mesma chave normalizada) do usuário. */
 async function findEquivalentRow(table: LookupTable, userId: string, name: string) {
-  const { data, error } = await supabase
-    .from(table)
-    .select("id, name")
-    .eq("user_id", userId);
+  const { data, error } = await supabase.from(table).select("id, name").eq("user_id", userId);
   if (error) throw error;
   const key = normalizeName(name);
   return ((data ?? []) as NamedRow[]).find((row) => normalizeName(row.name) === key);
@@ -214,7 +213,6 @@ export function useDeleteLookup(table: LookupTable) {
     },
   });
 }
-
 
 export function useCreateLookup(table: LookupTable) {
   const { user } = useAuth();
@@ -334,7 +332,6 @@ function linkExpiry() {
   return new Date(Date.now() + 30 * 60 * 1000).toISOString();
 }
 
-
 export function useTelegramLink() {
   const { user } = useAuth();
   return useQuery({
@@ -407,7 +404,9 @@ export function useTelegramWebhookReconnect() {
       try {
         payload = JSON.parse(text) as { error?: string; webhookUrl?: string; silent?: boolean };
       } catch {
-        throw new Error("O servidor não conseguiu atualizar o bot. Confira as variáveis do Vercel.");
+        throw new Error(
+          "O servidor não conseguiu atualizar o bot. Confira as variáveis do Vercel.",
+        );
       }
       if (!response.ok) {
         const error = new Error(payload.error ?? "Não consegui atualizar o bot.");
@@ -575,7 +574,6 @@ export function useExtensionSessions() {
 }
 
 export type TelegramJob = {
-
   id: string;
   status: string;
   caption: string | null;

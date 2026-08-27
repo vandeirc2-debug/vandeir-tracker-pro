@@ -140,7 +140,9 @@ export type RiskIndicator = {
 export function currentRedStreak(bets: Bet[]): number {
   const ordered = [...bets]
     .filter((bet) => bet.status !== "pendente")
-    .sort((a, b) => String(b.created_at ?? b.bet_date).localeCompare(String(a.created_at ?? a.bet_date)));
+    .sort((a, b) =>
+      String(b.created_at ?? b.bet_date).localeCompare(String(a.created_at ?? a.bet_date)),
+    );
   let streak = 0;
   for (const bet of ordered) {
     if (bet.status === "red" || bet.status === "meio_red") streak += 1;

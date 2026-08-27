@@ -380,8 +380,7 @@ function Dashboard() {
   const compareLabel = (current: number, previous: number, kind: "money" | "percent") => {
     if (!prevRange) return null;
     const diff = current - previous;
-    const formatted =
-      kind === "money" ? formatCurrency(diff, currency) : `${diff.toFixed(2)} p.p.`;
+    const formatted = kind === "money" ? formatCurrency(diff, currency) : `${diff.toFixed(2)} p.p.`;
     return `${diff >= 0 ? "▲" : "▼"} ${formatted} vs. período anterior`;
   };
 
@@ -684,7 +683,11 @@ function Dashboard() {
                             : "bg-sky-100 text-sky-700 dark:text-sky-300"
                         }`}
                       >
-                        {late ? <AlertTriangle className="h-3 w-3" /> : <Target className="h-3 w-3" />}
+                        {late ? (
+                          <AlertTriangle className="h-3 w-3" />
+                        ) : (
+                          <Target className="h-3 w-3" />
+                        )}
                         {late ? "Atrasada" : "Em aberto"}
                       </span>
                     </div>
@@ -722,7 +725,11 @@ function Dashboard() {
                 <>
                   Lucro do mês:{" "}
                   <span
-                    className={monthProfit >= 0 ? "font-semibold text-emerald-600" : "font-semibold text-red-600"}
+                    className={
+                      monthProfit >= 0
+                        ? "font-semibold text-emerald-600"
+                        : "font-semibold text-red-600"
+                    }
                   >
                     {formatCurrency(monthProfit, currency)}
                   </span>{" "}
@@ -815,7 +822,11 @@ function Dashboard() {
                       <span
                         className={`flex items-center gap-0.5 text-[10px] font-bold ${positive ? "text-emerald-600" : "text-red-600"}`}
                       >
-                        {positive ? <Check className="h-2.5 w-2.5" /> : <X className="h-2.5 w-2.5" />}
+                        {positive ? (
+                          <Check className="h-2.5 w-2.5" />
+                        ) : (
+                          <X className="h-2.5 w-2.5" />
+                        )}
                         {formatCurrency(cell.profit, currency)}
                       </span>
                       {unitValue > 0 && (
@@ -920,7 +931,9 @@ function Dashboard() {
                         : "nenhuma ainda"}
                     </span>
                   </p>
-                  <p>Na fila: {telegramQueue} · Erros recentes: {telegramErrors}</p>
+                  <p>
+                    Na fila: {telegramQueue} · Erros recentes: {telegramErrors}
+                  </p>
                 </>
               ) : (
                 <p>Vincule seu Telegram no Perfil para registrar apostas por print.</p>
