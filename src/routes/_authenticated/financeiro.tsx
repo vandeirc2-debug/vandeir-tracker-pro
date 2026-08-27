@@ -117,13 +117,9 @@ function FinanceiroPage() {
   const currentBalance = Number(profile?.initial_bankroll ?? 0) + movementsTotal + stats.profit;
 
   const pendingBets = useMemo(
-    () =>
-      bets
-        .filter((bet) => bet.status === "pendente")
-        .reduce((sum, bet) => sum + bet.stake, 0),
+    () => bets.filter((bet) => bet.status === "pendente").reduce((sum, bet) => sum + bet.stake, 0),
     [bets],
   );
-
 
   const balancesByBookmaker = useMemo(() => {
     return bookmakers
