@@ -162,6 +162,9 @@ export type ResolvedLookups = {
   sportId: string | null;
 };
 
+/** Contexto opcional da aba/página, usado só para resolver apelidos de casas. */
+export type BookmakerContext = { hostname?: string | null; title?: string | null };
+
 /** Resolve (ou cria) todos os cadastros da aposta, com fallbacks opcionais. */
 export async function resolveBetLookups(
   admin: Admin,
@@ -172,8 +175,18 @@ export async function resolveBetLookups(
     tipsterId?: string | null;
     bankrollId?: string | null;
   },
+  bookmakerContext?: BookmakerContext,
 ): Promise<ResolvedLookups> {
+  // Apelido/domínio conhecido aponta para a casa canônica existente,
+  // sem criar uma nova linha em bookmakers.
+  const aliasHit = await resolveBookmakerAlias(admin as never, userId, {
+    rawBookmaker: input.bookmaker ?? null,
+    hostname: bookmakerContext?.hostname ?? null,
+    title: bookmakerContext?.title ?? null,
+  });
+
   const bookmakerId =
+    aliasHit?.bookmakerId ??
     (await resolveLookupId(admin, "bookmakers", userId, input.bookmaker)) ??
     fallbacks?.bookmakerId ??
     null;
