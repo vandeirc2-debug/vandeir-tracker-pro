@@ -656,7 +656,15 @@ function PendentesHojePage() {
           );
         })}
 
-      <AlertDialog open={!!pending} onOpenChange={(open) => !open && setPending(null)}>
+      <AlertDialog
+        open={!!pending}
+        onOpenChange={(open) => {
+          if (!open) {
+            setPending(null);
+            setCashoutInput("");
+          }
+        }}
+      >
         <AlertDialogContent>
           <AlertDialogHeader>
             <AlertDialogTitle className="flex items-center gap-2">
@@ -680,29 +688,82 @@ function PendentesHojePage() {
             <AlertDialogDescription>
               {pending?.bet.entry}
               <br />
-              {pending?.status === "red" || pending?.status === "meio_red"
-                ? "Prejuízo previsto: "
-                : "Lucro previsto: "}
-              <span
-                className={
-                  pending?.status === "green" || pending?.status === "meio_green"
-                    ? "font-bold text-emerald-600 dark:text-emerald-400"
-                    : pending?.status === "red" || pending?.status === "meio_red"
-                      ? "font-bold text-red-600 dark:text-red-400"
-                      : "font-bold"
-                }
-              >
-                {previewProfit >= 0 ? "+" : "-"}
-                {formatCurrency(Math.abs(previewProfit), currency)}
-              </span>
+              {isCashout
+                ? "Informe o lucro (positivo) ou prejuízo (negativo) do cashout: "
+                : pending?.status === "red" || pending?.status === "meio_red"
+                  ? "Prejuízo previsto: "
+                  : "Lucro previsto: "}
+              {!isCashout && (
+                <span
+                  className={
+                    pending?.status === "green" || pending?.status === "meio_green"
+                      ? "font-bold text-emerald-600 dark:text-emerald-400"
+                      : pending?.status === "red" || pending?.status === "meio_red"
+                        ? "font-bold text-red-600 dark:text-red-400"
+                        : "font-bold"
+                  }
+                >
+                  {previewProfit >= 0 ? "+" : "-"}
+                  {formatCurrency(Math.abs(previewProfit), currency)}
+                </span>
+              )}
             </AlertDialogDescription>
           </AlertDialogHeader>
+
+          {isCashout && (
+            <div className="space-y-2">
+              <Input
+                id="cashout-result"
+                type="number"
+                step="0.01"
+                inputMode="decimal"
+                autoFocus
+                placeholder="Ex.: 25,00 ou -30,00"
+                value={cashoutInput}
+                onChange={(event) => setCashoutInput(event.target.value)}
+                aria-label="Resultado do cashout"
+                className="border-slate-200 bg-white dark:border-zinc-800 dark:bg-zinc-900"
+              />
+              {cashoutValid ? (
+                <p className="text-sm">
+                  Resultado:{" "}
+                  <span
+                    className={
+                      cashoutValue >= 0
+                        ? "font-bold text-emerald-600 dark:text-emerald-400"
+                        : "font-bold text-red-600 dark:text-red-400"
+                    }
+                  >
+                    {cashoutValue >= 0 ? "+" : "-"}
+                    {formatCurrency(Math.abs(cashoutValue), currency)}
+                  </span>
+                </p>
+              ) : (
+                <p className="text-xs text-slate-500 dark:text-zinc-400">
+                  Preencha o valor para liberar a confirmação.
+                </p>
+              )}
+            </div>
+          )}
+
           <AlertDialogFooter>
             <AlertDialogCancel>Cancelar</AlertDialogCancel>
             <AlertDialogAction
-              onClick={() => {
-                if (pending) void applyResult(pending.bet, pending.status);
+              disabled={isCashout && !cashoutValid}
+              onClick={(event) => {
+                if (isCashout && !cashoutValid) {
+                  event.preventDefault();
+                  return;
+                }
+                if (pending) {
+                  void applyResult(
+                    pending.bet,
+                    pending.status,
+                    isCashout ? cashoutValue : undefined,
+                  );
+                }
                 setPending(null);
+                setCashoutInput("");
               }}
             >
               Confirmar
