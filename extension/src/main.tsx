@@ -7,24 +7,37 @@ import {
   getDraftState,
   getLookupsCache,
   getToken,
-  isLookupsStale,
   setDraftState,
   setLookupsCache,
   setToken,
 } from "./session";
 import { ApiError } from "./types";
 import { detectBookmaker } from "./bookmaker-detection";
-import type { Detection, LookupBookmaker } from "./bookmaker-detection";
+import type { Detection, LookupBookmaker, PageSignals } from "./bookmaker-detection";
+
 import type { BetDraft, DraftState } from "./types";
 import "./styles.css";
 
-type PageContext = { hostname: string | null; title: string | null };
+type PageContext = PageSignals;
 
-/** Lê apenas host e título da aba ativa, com activeTab (sem content script fixo). */
+/** Sinais curtos de marca lidos na aba ativa (nunca o conteúdo inteiro da página). */
+function collectBrandSignals() {
+  const meta = (selector: string): string | null =>
+    document.querySelector<HTMLMetaElement>(selector)?.content?.slice(0, 120) ?? null;
+  return {
+    title: document.title?.slice(0, 200) ?? null,
+    siteName: meta('meta[property="og:site_name"]'),
+    appName: meta('meta[name="application-name"]'),
+    text: (document.body?.innerText ?? "").replace(/\s+/g, " ").trim().slice(0, 800) || null,
+  };
+}
+
+/** Lê host, título e sinais curtos de marca da aba ativa (activeTab + scripting). */
 async function readActiveTab(): Promise<PageContext> {
+  const empty: PageContext = { hostname: null, title: null };
   try {
     const [tab] = await chrome.tabs.query({ active: true, currentWindow: true });
-    if (!tab?.url) return { hostname: null, title: null };
+    if (!tab?.url) return empty;
     let hostname: string | null = null;
     try {
       const url = new URL(tab.url);
@@ -32,9 +45,27 @@ async function readActiveTab(): Promise<PageContext> {
     } catch {
       hostname = null;
     }
-    return { hostname, title: tab.title ?? null };
+    const context: PageContext = { hostname, title: tab.title ?? null };
+    if (hostname && typeof tab.id === "number") {
+      try {
+        const [result] = await chrome.scripting.executeScript({
+          target: { tabId: tab.id },
+          func: collectBrandSignals,
+        });
+        const signals = result?.result as Partial<PageSignals> | undefined;
+        if (signals) {
+          context.title = signals.title ?? context.title ?? null;
+          context.siteName = signals.siteName ?? null;
+          context.appName = signals.appName ?? null;
+          context.text = signals.text ?? null;
+        }
+      } catch {
+        // Página bloqueada (chrome://, store): segue apenas com host e título.
+      }
+    }
+    return context;
   } catch {
-    return { hostname: null, title: null };
+    return empty;
   }
 }
 
@@ -136,7 +167,8 @@ function App() {
     })();
   }, []);
 
-  // Casas do usuário (cache local 12h) + detecção da aba ativa.
+  // Casas do usuário: cache local para resposta imediata + revalidação sempre
+  // em segundo plano (casa nova é reconhecida sem esperar as 12h do cache).
   useEffect(() => {
     void (async () => {
       const token = await getToken();
@@ -145,23 +177,23 @@ function App() {
       setPage(context);
 
       const cache = await getLookupsCache();
-      if (cache) setLookups(cache.bookmakers);
-      let list = cache?.bookmakers ?? [];
-      if (isLookupsStale(cache)) {
-        try {
-          const fresh = await api.getLookups();
-          list = fresh.bookmakers;
-          setLookups(list);
-          await setLookupsCache({
-            bookmakers: list,
-            updatedAt: fresh.updatedAt,
-            fetchedAt: Date.now(),
-          });
-        } catch {
-          // Segue com o cache local, se existir.
-        }
+      if (cache) {
+        setLookups(cache.bookmakers);
+        setDetection(detectBookmaker(cache.bookmakers, context));
       }
-      setDetection(detectBookmaker(list, context));
+
+      try {
+        const fresh = await api.getLookups();
+        setLookups(fresh.bookmakers);
+        setDetection(detectBookmaker(fresh.bookmakers, context));
+        await setLookupsCache({
+          bookmakers: fresh.bookmakers,
+          updatedAt: fresh.updatedAt,
+          fetchedAt: Date.now(),
+        });
+      } catch {
+        // Rede indisponível: mantém o cache local como fallback.
+      }
     })();
   }, []);
 

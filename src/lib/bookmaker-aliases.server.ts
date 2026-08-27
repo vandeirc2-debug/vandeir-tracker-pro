@@ -40,6 +40,9 @@ export const GENERIC_BOOKMAKER_NAMES = [
 
 const GENERIC_KEYS = new Set(GENERIC_BOOKMAKER_NAMES.map((name) => normalizeName(name)));
 
+/** Palavras comuns de sites de aposta: nunca identificam a casa sozinhas. */
+const AMBIGUOUS_KEYS = new Set(["bet", "aposta", "esporte", "sport", "casa", "cassino", "casino"]);
+
 export function isGenericBookmakerName(name: string | null | undefined): boolean {
   const key = normalizeName(name ?? "");
   return key.length > 0 && GENERIC_KEYS.has(key);
@@ -101,9 +104,26 @@ export function resolveBookmakerFrom(
       const row = allowed(uniqueSub);
       if (row) return { bookmakerId: row.id, name: row.name, source: "domain", confidence: "high" };
     }
+    // 2b) marca do hostname bate com o nome canônico (br.betano.com -> Betano)
+    const labels = host
+      .split(".")
+      .map((part) => normalizeName(part))
+      .filter(Boolean);
+    const brandHits = data.bookmakers.filter((row) => {
+      const key = normalizeName(row.name);
+      if (!key || key.length < 3 || AMBIGUOUS_KEYS.has(key)) return false;
+      return labels.some(
+        (label) =>
+          label === key || (key.length >= 5 && label.length >= key.length && label.includes(key)),
+      );
+    });
+    if (brandHits.length === 1) {
+      const row = allowed(brandHits[0]!.id);
+      if (row) return { bookmakerId: row.id, name: row.name, source: "domain", confidence: "high" };
+    }
+    if (brandHits.length > 1) return null;
   }
 
-  // 3) alias normalizado (OCR ou título) · 4) nome canônico normalizado
   const candidates: string[] = [];
   if (context.rawBookmaker?.trim()) candidates.push(context.rawBookmaker);
   if (context.title?.trim()) candidates.push(context.title);
