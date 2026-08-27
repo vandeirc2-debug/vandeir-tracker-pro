@@ -26,6 +26,7 @@ import { Route as AuthenticatedTutoriaisRouteImport } from './routes/_authentica
 import { Route as ApiBetsScanRouteImport } from './routes/api/bets/scan'
 import { Route as ApiExtensionPairRouteImport } from './routes/api/extension/pair'
 import { Route as ApiExtensionPairingCodeRouteImport } from './routes/api/extension/pairing-code'
+import { Route as ApiExtensionRevokeRouteImport } from './routes/api/extension/revoke'
 import { Route as ApiTelegramReconnectRouteImport } from './routes/api/telegram/reconnect'
 import { Route as ApiTelegramRetryRouteImport } from './routes/api/telegram/retry'
 import { Route as ApiPublicTelegramRemindersRouteImport } from './routes/api/public/telegram/reminders'
@@ -117,6 +118,11 @@ const ApiExtensionPairingCodeRoute = ApiExtensionPairingCodeRouteImport.update({
   path: '/api/extension/pairing-code',
   getParentRoute: () => rootRouteImport,
 } as any)
+const ApiExtensionRevokeRoute = ApiExtensionRevokeRouteImport.update({
+  id: '/api/extension/revoke',
+  path: '/api/extension/revoke',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const ApiTelegramReconnectRoute = ApiTelegramReconnectRouteImport.update({
   id: '/api/telegram/reconnect',
   path: '/api/telegram/reconnect',
@@ -157,6 +163,7 @@ export interface FileRoutesByFullPath {
   '/api/bets/scan': typeof ApiBetsScanRoute
   '/api/extension/pair': typeof ApiExtensionPairRoute
   '/api/extension/pairing-code': typeof ApiExtensionPairingCodeRoute
+  '/api/extension/revoke': typeof ApiExtensionRevokeRoute
   '/api/telegram/reconnect': typeof ApiTelegramReconnectRoute
   '/api/telegram/retry': typeof ApiTelegramRetryRoute
   '/api/public/telegram/reminders': typeof ApiPublicTelegramRemindersRoute
@@ -179,6 +186,7 @@ export interface FileRoutesByTo {
   '/api/bets/scan': typeof ApiBetsScanRoute
   '/api/extension/pair': typeof ApiExtensionPairRoute
   '/api/extension/pairing-code': typeof ApiExtensionPairingCodeRoute
+  '/api/extension/revoke': typeof ApiExtensionRevokeRoute
   '/api/telegram/reconnect': typeof ApiTelegramReconnectRoute
   '/api/telegram/retry': typeof ApiTelegramRetryRoute
   '/api/public/telegram/reminders': typeof ApiPublicTelegramRemindersRoute
@@ -203,6 +211,7 @@ export interface FileRoutesById {
   '/api/bets/scan': typeof ApiBetsScanRoute
   '/api/extension/pair': typeof ApiExtensionPairRoute
   '/api/extension/pairing-code': typeof ApiExtensionPairingCodeRoute
+  '/api/extension/revoke': typeof ApiExtensionRevokeRoute
   '/api/telegram/reconnect': typeof ApiTelegramReconnectRoute
   '/api/telegram/retry': typeof ApiTelegramRetryRoute
   '/api/public/telegram/reminders': typeof ApiPublicTelegramRemindersRoute
@@ -227,6 +236,7 @@ export interface FileRouteTypes {
     | '/api/bets/scan'
     | '/api/extension/pair'
     | '/api/extension/pairing-code'
+    | '/api/extension/revoke'
     | '/api/telegram/reconnect'
     | '/api/telegram/retry'
     | '/api/public/telegram/reminders'
@@ -249,6 +259,7 @@ export interface FileRouteTypes {
     | '/api/bets/scan'
     | '/api/extension/pair'
     | '/api/extension/pairing-code'
+    | '/api/extension/revoke'
     | '/api/telegram/reconnect'
     | '/api/telegram/retry'
     | '/api/public/telegram/reminders'
@@ -272,6 +283,7 @@ export interface FileRouteTypes {
     | '/api/bets/scan'
     | '/api/extension/pair'
     | '/api/extension/pairing-code'
+    | '/api/extension/revoke'
     | '/api/telegram/reconnect'
     | '/api/telegram/retry'
     | '/api/public/telegram/reminders'
@@ -285,6 +297,7 @@ export interface RootRouteChildren {
   ApiBetsScanRoute: typeof ApiBetsScanRoute
   ApiExtensionPairRoute: typeof ApiExtensionPairRoute
   ApiExtensionPairingCodeRoute: typeof ApiExtensionPairingCodeRoute
+  ApiExtensionRevokeRoute: typeof ApiExtensionRevokeRoute
   ApiTelegramReconnectRoute: typeof ApiTelegramReconnectRoute
   ApiTelegramRetryRoute: typeof ApiTelegramRetryRoute
   ApiPublicTelegramRemindersRoute: typeof ApiPublicTelegramRemindersRoute
@@ -412,6 +425,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ApiExtensionPairingCodeRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/api/extension/revoke': {
+      id: '/api/extension/revoke'
+      path: '/api/extension/revoke'
+      fullPath: '/api/extension/revoke'
+      preLoaderRoute: typeof ApiExtensionRevokeRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/api/telegram/reconnect': {
       id: '/api/telegram/reconnect'
       path: '/api/telegram/reconnect'
@@ -481,6 +501,7 @@ const rootRouteChildren: RootRouteChildren = {
   ApiBetsScanRoute: ApiBetsScanRoute,
   ApiExtensionPairRoute: ApiExtensionPairRoute,
   ApiExtensionPairingCodeRoute: ApiExtensionPairingCodeRoute,
+  ApiExtensionRevokeRoute: ApiExtensionRevokeRoute,
   ApiTelegramReconnectRoute: ApiTelegramReconnectRoute,
   ApiTelegramRetryRoute: ApiTelegramRetryRoute,
   ApiPublicTelegramRemindersRoute: ApiPublicTelegramRemindersRoute,
