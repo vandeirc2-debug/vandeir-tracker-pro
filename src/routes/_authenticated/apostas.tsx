@@ -275,10 +275,11 @@ function BetsPage() {
   const pendingBets = useMemo(() => filtered.filter((b) => b.status === "pendente"), [filtered]);
   const pendingStake = pendingBets.reduce((sum, b) => sum + b.stake, 0);
 
-  // Unidades: 1 unidade = stake média das apostas resolvidas (base estável).
+  // Unidades: 1 unidade = valor configurado no Perfil (fallback: stake média).
   // Ganhos em unidades: apenas apostas resolvidas de hoje e passado (não amanhã/futuro).
   // Pendente em unidades: apenas apostas pendentes de hoje e futuro (não ontem/passado).
-  const unitBase = stats.avgStake > 0 ? stats.avgStake : 1;
+  const configuredUnit = Number(profile?.unit_value ?? 0);
+  const unitBase = configuredUnit > 0 ? configuredUnit : stats.avgStake > 0 ? stats.avgStake : 1;
   const todayStr = getLocalDateString();
 
   const resolvedProfitTodayOrPast = filtered
