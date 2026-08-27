@@ -1,15 +1,16 @@
 import { useMemo, useState } from "react";
 import { createFileRoute } from "@tanstack/react-router";
 import {
-  ArrowDownToLine,
   ArrowUpFromLine,
   Building2,
   Calculator,
-  CircleDollarSign,
-  Clock3,
+  CalendarClock,
   Plus,
+  TrendingDown,
+  TrendingUp,
   Trash2,
   Wallet,
+  WalletCards,
 } from "lucide-react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
@@ -116,13 +117,9 @@ function FinanceiroPage() {
   const currentBalance = Number(profile?.initial_bankroll ?? 0) + movementsTotal + stats.profit;
 
   const pendingBets = useMemo(
-    () =>
-      bets
-        .filter((bet) => bet.status === "pendente")
-        .reduce((sum, bet) => sum + bet.stake, 0),
+    () => bets.filter((bet) => bet.status === "pendente").reduce((sum, bet) => sum + bet.stake, 0),
     [bets],
   );
-
 
   const balancesByBookmaker = useMemo(() => {
     return bookmakers
@@ -221,36 +218,41 @@ function FinanceiroPage() {
       label: "Total depositado",
       value: totalDeposited,
       note: "saldo inicial + depósitos",
-      icon: ArrowDownToLine,
-      tone: "text-emerald-600 bg-emerald-50",
+      icon: TrendingUp,
+      border: "border-l-blue-500",
+      tone: "bg-blue-500/10 text-blue-600",
     },
     {
       label: "Total sacado",
       value: totalWithdrawn,
       note: "saques registrados",
-      icon: ArrowUpFromLine,
-      tone: "text-orange-600 bg-orange-50",
+      icon: TrendingDown,
+      border: "border-l-red-500",
+      tone: "bg-red-500/10 text-red-600",
     },
     {
       label: "Resultado de apostas",
       value: stats.profit,
       note: `${stats.resolved} apostas concluídas`,
-      icon: CircleDollarSign,
-      tone: stats.profit >= 0 ? "text-emerald-600 bg-emerald-50" : "text-red-600 bg-red-50",
+      icon: WalletCards,
+      border: "border-l-purple-500",
+      tone: "bg-purple-500/10 text-purple-600",
     },
     {
       label: "Saldo atual",
       value: currentBalance,
       note: "disponível na operação",
       icon: Wallet,
-      tone: "text-[#087a49] bg-lime-50",
+      border: "border-l-emerald-500",
+      tone: "bg-emerald-500/10 text-emerald-600",
     },
     {
       label: "Pendente",
       value: pendingBets,
       note: pendingBets > 0 ? "aguardando resultado" : "nenhuma aposta pendente",
-      icon: Clock3,
-      tone: "text-orange-500 bg-orange-50",
+      icon: CalendarClock,
+      border: "border-l-orange-500",
+      tone: "bg-orange-500/10 text-orange-600",
       pending: true,
     },
   ];
@@ -291,29 +293,18 @@ function FinanceiroPage() {
       <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-5">
         {cards.map((card) => {
           const isPending = "pending" in card && card.pending;
-          const borderTone = isPending
-            ? "border-l-orange-500"
-            : card.label === "Total depositado"
-              ? "border-l-emerald-500"
-              : card.label === "Total sacado"
-                ? "border-l-orange-500"
-                : card.label === "Resultado de apostas"
-                  ? card.value < 0
-                    ? "border-l-red-500"
-                    : "border-l-emerald-500"
-                  : "border-l-lime-500";
 
           return (
             <Card
               key={card.label}
-              className={`kt-card border border-slate-200 border-l-4 ${borderTone} bg-white shadow-sm dark:border-emerald-900 dark:bg-[#03271c]`}
+              className={`kt-card border border-slate-200 border-l-4 ${card.border} bg-white shadow-sm dark:bg-[#03271c]`}
             >
               <CardContent className="pt-5">
                 <div className="flex items-center justify-between">
                   <span className="text-sm font-semibold text-slate-700 dark:text-slate-200">
                     {card.label}
                   </span>
-                  <span className={`grid h-9 w-9 place-items-center rounded-xl ${card.tone}`}>
+                  <span className={`grid h-9 w-9 place-items-center rounded-full ${card.tone}`}>
                     <card.icon className="h-4 w-4" />
                   </span>
                 </div>
