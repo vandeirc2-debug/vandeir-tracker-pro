@@ -384,17 +384,36 @@ function App() {
         <span className="dot" />
         Vandeir Tracker
       </div>
-      {stage !== "connect" && stage !== "loading" ? (
-        <button
-          className="ghost"
-          style={{ width: "auto", padding: "5px 9px", fontSize: 11 }}
-          onClick={() => void onDisconnect()}
+      <div className="theme-picker">
+        <label htmlFor="vt-theme" className="sr-only" style={{ margin: 0 }}>
+          Tema
+        </label>
+        <select
+          id="vt-theme"
+          aria-label="Tema da extensão: sistema, claro ou escuro"
+          title="Tema da extensão"
+          value={themePreference}
+          onChange={(event) => void onThemeChange(event.target.value as ThemePreference)}
         >
-          Desconectar
-        </button>
-      ) : null}
+          {THEME_OPTIONS.map((option) => (
+            <option key={option.value} value={option.value}>
+              {option.label}
+            </option>
+          ))}
+        </select>
+        {stage !== "connect" && stage !== "loading" ? (
+          <button
+            className="ghost"
+            style={{ width: "auto", padding: "5px 9px", fontSize: 11 }}
+            onClick={() => void onDisconnect()}
+          >
+            Desconectar
+          </button>
+        ) : null}
+      </div>
     </div>
   );
+
 
   const errorBox = error ? <div className="alert error">{error}</div> : null;
 
