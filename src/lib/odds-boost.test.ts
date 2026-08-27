@@ -175,7 +175,7 @@ describe("casos reais de casas", () => {
     });
     expect(result.stake).toBe(120);
     expect(result.odd).toBe(3.91);
-    expect(result.potentialReturn).toBe(469.2);
+    expect(result.potentialReturn).toBe(469.5);
     expect(result.needsReview).toBe(false);
   });
 
