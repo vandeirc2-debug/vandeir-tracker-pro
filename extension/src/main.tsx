@@ -169,7 +169,8 @@ function App() {
     })();
   }, []);
 
-  // Casas do usuário (cache local 12h) + detecção da aba ativa.
+  // Casas do usuário: cache local para resposta imediata + revalidação sempre
+  // em segundo plano (casa nova é reconhecida sem esperar as 12h do cache).
   useEffect(() => {
     void (async () => {
       const token = await getToken();
@@ -178,25 +179,26 @@ function App() {
       setPage(context);
 
       const cache = await getLookupsCache();
-      if (cache) setLookups(cache.bookmakers);
-      let list = cache?.bookmakers ?? [];
-      if (isLookupsStale(cache)) {
-        try {
-          const fresh = await api.getLookups();
-          list = fresh.bookmakers;
-          setLookups(list);
-          await setLookupsCache({
-            bookmakers: list,
-            updatedAt: fresh.updatedAt,
-            fetchedAt: Date.now(),
-          });
-        } catch {
-          // Segue com o cache local, se existir.
-        }
+      if (cache) {
+        setLookups(cache.bookmakers);
+        setDetection(detectBookmaker(cache.bookmakers, context));
       }
-      setDetection(detectBookmaker(list, context));
+
+      try {
+        const fresh = await api.getLookups();
+        setLookups(fresh.bookmakers);
+        setDetection(detectBookmaker(fresh.bookmakers, context));
+        await setLookupsCache({
+          bookmakers: fresh.bookmakers,
+          updatedAt: fresh.updatedAt,
+          fetchedAt: Date.now(),
+        });
+      } catch {
+        // Rede indisponível: mantém o cache local como fallback.
+      }
     })();
   }, []);
+
 
   const acceptFile = useCallback(
     async (file: File) => {
