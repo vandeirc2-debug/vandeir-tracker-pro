@@ -113,7 +113,7 @@ function App() {
       setImageDataUrl(dataUrl);
       setDraftId(null);
       setBet(EMPTY_BET);
-    setBankrollMode("default");
+      setBankrollMode("default");
       setStage("ready");
       await persist({ imageDataUrl: dataUrl, stage: "ready" });
     },
@@ -143,7 +143,7 @@ function App() {
         setImageDataUrl(null);
         setDraftId(null);
         setBet(EMPTY_BET);
-    setBankrollMode("default");
+        setBankrollMode("default");
         setStage("connect");
         setError(err.message);
         return;
