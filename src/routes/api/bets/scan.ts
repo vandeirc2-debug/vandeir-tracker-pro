@@ -43,8 +43,28 @@ export const Route = createFileRoute("/api/bets/scan")({
         }
 
         try {
-          const bet = await parseBetFromImageWithVerification(image, undefined, lovableKey);
-          return Response.json({ bet });
+          const parsed = await parseBetFromImageWithVerification(image, undefined, lovableKey);
+          // Formato da tela de revisão: `odd` já é a odd efetiva final.
+          return Response.json({
+            bet: {
+              bet_date: parsed.date,
+              bookmaker: parsed.bookmaker,
+              tipster: parsed.tipster,
+              sport: parsed.sport,
+              entry: parsed.entry,
+              market: parsed.market,
+              odd: parsed.odds,
+              stake: parsed.stake,
+              odd_base: parsed.odd_base,
+              boost_percent: parsed.boost_percent,
+              boost_amount: parsed.boost_amount,
+              potential_return: parsed.potential_return,
+              boost_label: parsed.boost_label,
+              boost_confidence: parsed.boost_confidence,
+              needs_review: parsed.needs_review,
+              review_warnings: parsed.review_warnings,
+            },
+          });
         } catch (error) {
           console.error("Bet image scan failed for authenticated user", user.id, error);
           return Response.json(
