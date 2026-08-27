@@ -149,7 +149,7 @@ export function AppSidebar() {
                           {to === "/pendentes-hoje" && pendingToday > 0 && (
                             <span
                               aria-label={`${pendingToday} apostas pendentes hoje`}
-                              className={`ml-auto rounded-full px-2 py-0.5 text-[10px] font-bold group-data-[collapsible=icon]:hidden ${
+                              className={`ml-auto flex shrink-0 items-center justify-center whitespace-nowrap rounded-full px-2.5 py-1 text-[11px] font-bold tabular-nums group-data-[collapsible=icon]:hidden ${
                                 isActive
                                   ? "bg-white/25 text-white"
                                   : "bg-emerald-100 text-emerald-700 dark:bg-emerald-500/20 dark:text-emerald-300"
