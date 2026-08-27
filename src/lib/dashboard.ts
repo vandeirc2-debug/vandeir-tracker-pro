@@ -172,8 +172,7 @@ export function riskIndicators(
   }
   const worstHouse = [...exposure.entries()].sort((a, b) => b[1] - a[1])[0];
 
-  const stakeSource = periodBets.length ? periodBets : allBets;
-  const maxStake = stakeSource.reduce((max, bet) => Math.max(max, Number(bet.stake)), 0);
+  const maxStake = periodBets.reduce((max, bet) => Math.max(max, Number(bet.stake)), 0);
   const redStreak = currentRedStreak(allBets);
 
   const ratio = (value: number, limit: number) => (limit > 0 ? value / limit : null);
@@ -224,7 +223,7 @@ export function riskIndicators(
       limit: prefs.max_stake,
       kind: "money",
       ratio: ratio(maxStake, prefs.max_stake),
-      detail: "Maior stake registrada no período",
+      detail: "Maior stake usada no período selecionado",
     },
   ];
 }
