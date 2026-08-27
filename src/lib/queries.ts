@@ -511,7 +511,71 @@ export function useSaveFinancialTransaction() {
   });
 }
 
+export type TelegramPrefs = {
+  max_open_bets: number;
+  max_stake: number;
+  max_daily_loss: number;
+  max_red_streak: number;
+  max_house_exposure: number;
+  alerts_muted_until: string | null;
+};
+
+/** Limites de risco do usuário (mesma fonte usada pelos alertas do bot). */
+export function useTelegramPrefs() {
+  const { user } = useAuth();
+  return useQuery({
+    queryKey: ["telegram_prefs", user?.id],
+    enabled: !!user,
+    queryFn: async (): Promise<TelegramPrefs | null> => {
+      const { data, error } = await supabase
+        .from("telegram_prefs")
+        .select(
+          "max_open_bets, max_stake, max_daily_loss, max_red_streak, max_house_exposure, alerts_muted_until",
+        )
+        .eq("user_id", user!.id)
+        .maybeSingle();
+      if (error) throw error;
+      if (!data) return null;
+      return {
+        max_open_bets: Number(data.max_open_bets ?? 0),
+        max_stake: Number(data.max_stake ?? 0),
+        max_daily_loss: Number(data.max_daily_loss ?? 0),
+        max_red_streak: Number(data.max_red_streak ?? 0),
+        max_house_exposure: Number(data.max_house_exposure ?? 0),
+        alerts_muted_until: data.alerts_muted_until ?? null,
+      };
+    },
+  });
+}
+
+export type ExtensionSessionRow = {
+  id: string;
+  label: string | null;
+  created_at: string;
+  expires_at: string;
+};
+
+/** Sessões ativas da extensão Chrome (sem expor códigos de pareamento). */
+export function useExtensionSessions() {
+  const { user } = useAuth();
+  return useQuery({
+    queryKey: ["extension_sessions", user?.id],
+    enabled: !!user,
+    queryFn: async (): Promise<ExtensionSessionRow[]> => {
+      const { data, error } = await supabase
+        .from("extension_sessions")
+        .select("id, label, created_at, expires_at")
+        .is("revoked_at", null)
+        .gt("expires_at", new Date().toISOString())
+        .order("created_at", { ascending: false });
+      if (error) throw error;
+      return (data ?? []) as ExtensionSessionRow[];
+    },
+  });
+}
+
 export type TelegramJob = {
+
   id: string;
   status: string;
   caption: string | null;
