@@ -11,6 +11,7 @@ export type Profile = {
   display_name: string | null;
   avatar_url: string | null;
   initial_bankroll: number;
+  unit_value: number;
   currency: string;
 };
 
@@ -34,7 +35,7 @@ export function useProfile() {
     queryFn: async (): Promise<Profile> => {
       const { data, error } = await supabase
         .from("profiles")
-        .select("id, display_name, avatar_url, initial_bankroll, currency")
+        .select("id, display_name, avatar_url, initial_bankroll, unit_value, currency")
         .eq("id", user!.id)
         .maybeSingle();
       if (error) throw error;
@@ -47,7 +48,7 @@ export function useProfile() {
           id: user!.id,
           display_name: (user!.user_metadata?.["full_name"] as string) ?? user!.email,
         })
-        .select("id, display_name, avatar_url, initial_bankroll, currency")
+        .select("id, display_name, avatar_url, initial_bankroll, unit_value, currency")
         .single();
       
       if (insertError) throw insertError;
