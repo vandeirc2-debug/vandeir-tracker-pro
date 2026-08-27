@@ -136,12 +136,14 @@ function CadastrosPage() {
   const { data: profile } = useProfile();
   const update = useUpdateProfile();
   const [bankroll, setBankroll] = useState("");
+  const [unitValue, setUnitValue] = useState("");
   const [currency, setCurrency] = useState("BRL");
   const [displayName, setDisplayName] = useState("");
 
   useEffect(() => {
     if (!profile) return;
     setBankroll(String(profile.initial_bankroll));
+    setUnitValue(String(profile.unit_value ?? 0));
     setCurrency(profile.currency);
     setDisplayName(profile.display_name ?? "");
   }, [profile]);
@@ -184,6 +186,7 @@ function CadastrosPage() {
                   try {
                     await update.mutateAsync({
                       initial_bankroll: Number(bankroll) || 0,
+                      unit_value: Number(unitValue) || 0,
                       currency,
                       display_name: displayName || null,
                     });
@@ -224,6 +227,27 @@ function CadastrosPage() {
                     onChange={(event) => setBankroll(event.target.value)}
                     className="bg-white border-slate-300 text-slate-900 focus-visible:ring-slate-400"
                   />
+                </div>
+                <div className="space-y-2">
+                  <Label
+                    htmlFor="unit_value"
+                    className="text-slate-700 font-medium text-xs uppercase tracking-wider"
+                  >
+                    Unidade
+                  </Label>
+                  <Input
+                    id="unit_value"
+                    type="number"
+                    step="0.01"
+                    min="0"
+                    placeholder="0.00"
+                    value={unitValue}
+                    onChange={(event) => setUnitValue(event.target.value)}
+                    className="bg-white border-slate-300 text-slate-900 focus-visible:ring-slate-400"
+                  />
+                  <p className="text-xs text-slate-500">
+                    Valor de 1 unidade (u). Todos os cálculos em unidades usam este valor.
+                  </p>
                 </div>
                 <div className="space-y-2">
                   <Label className="text-slate-700 font-medium text-xs uppercase tracking-wider">

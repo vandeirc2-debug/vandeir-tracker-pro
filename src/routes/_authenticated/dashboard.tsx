@@ -93,8 +93,8 @@ function Dashboard() {
   const stats = useMemo(() => computeStats(filtered), [filtered]);
   const resolvedBets = stats.total - stats.pending;
 
-  // Unidade configurada pelo usuário: R$ 60,00
-  const unitValue = 60;
+  // Unidade configurada pelo usuário no Perfil
+  const unitValue = Number(profile?.unit_value ?? 0) || 1;
   const totalUnits = stats.profit / unitValue;
 
   const handlePrevMonth = () => {
