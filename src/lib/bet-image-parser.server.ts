@@ -20,6 +20,24 @@ const AI_GATEWAY_URL = "https://ai.gateway.lovable.dev/v1/chat/completions";
 const DEFAULT_VISION_MODEL = "google/gemini-2.5-flash";
 const SAO_PAULO_TIMEZONE = "America/Sao_Paulo";
 
+const saoPauloDateFormatter = new Intl.DateTimeFormat("en-CA", {
+  timeZone: SAO_PAULO_TIMEZONE,
+  year: "numeric",
+  month: "2-digit",
+  day: "2-digit",
+});
+
+/** Data atual (YYYY-MM-DD) em America/Sao_Paulo, calculada em tempo de execução. */
+export function currentDateInSaoPaulo(now: Date = new Date()): string {
+  return saoPauloDateFormatter.format(now);
+}
+
+/** Ano atual em America/Sao_Paulo. */
+export function currentYearInSaoPaulo(now: Date = new Date()): string {
+  return currentDateInSaoPaulo(now).slice(0, 4);
+}
+
+
 const EXTRACTION_PROMPT = `Você extrai dados de prints de bilhetes de apostas, incluindo apostas MÚLTIPLAS. Analise o bilhete de aposta e retorne SOMENTE um objeto JSON válido, sem markdown.
 
 IMPORTANTE PARA MÚLTIPLAS: Se o bilhete for uma aposta múltipla (vários jogos no mesmo bilhete), no campo "entry" você deve listar TODAS as seleções separadas por " / ". Exemplo: "Team Spirit / Bilibili Gaming / Palmeiras / Barcelona".
@@ -94,23 +112,23 @@ function parseJsonObject(content: string | null | undefined): VisionResponse {
   }
   
   let date = cleanText(parsed.date);
-  
-  // Normalização de data baseada no ano atual se vier incompleta (ex: "23/08")
+
+  // Normalização de data: sem ano na imagem usamos o ano atual em São Paulo.
   if (date && date.includes("/")) {
     const parts = date.split("/");
     const d = parts[0];
     const m = parts[1];
     const y = parts[2];
-    
+
     if (parts.length === 2 && d && m) {
-      // Formato DD/MM -> DD/MM/YYYY (Ano atual 2026)
-      date = `2026-${m.padStart(2, "0")}-${d.padStart(2, "0")}`;
+      date = `${currentYearInSaoPaulo()}-${m.padStart(2, "0")}-${d.padStart(2, "0")}`;
     } else if (parts.length === 3 && d && m && y) {
       let year = y;
       if (year.length === 2) year = `20${year}`;
       date = `${year}-${m.padStart(2, "0")}-${d.padStart(2, "0")}`;
     }
   }
+
 
   return {
     bookmaker: cleanText(parsed.bookmaker),
@@ -179,7 +197,7 @@ export async function parseBetFromImageWithVerification(
   console.log(`[IA] Iniciando extração com verificação...`);
   const extracted = await requestVisionJson(
     EXTRACTION_PROMPT,
-    `Extraia os dados deste bilhete. Data de referência (hoje): ${options?.referenceDate || "2026-08-24"}.${caption?.trim() ? `\nLegenda fornecida pelo usuário: ${caption.trim()}` : ""}`,
+    `Extraia os dados deste bilhete. Data de referência (hoje): ${options?.referenceDate || currentDateInSaoPaulo()}.${caption?.trim() ? `\nLegenda fornecida pelo usuário: ${caption.trim()}` : ""}`,
     dataUrl,
     lovableKey
   );

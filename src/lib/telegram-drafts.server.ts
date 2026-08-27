@@ -1,7 +1,8 @@
 // Rascunhos de aposta lidos de imagens: revisão antes de salvar, edição guiada
 // por etapas e detecção de duplicidade. Server-only.
-import { normalizeName } from "@/lib/normalize";
 import { money, br, spDate } from "@/lib/telegram-reports.server";
+import { findDuplicateReasons as sharedDuplicateReasons } from "@/lib/bet-registration.server";
+
 
 type Admin = Awaited<typeof import("@/integrations/supabase/client.server")>["supabaseAdmin"];
 
@@ -146,7 +147,7 @@ export function parseFieldValue(field: DraftField, raw: string): { value: string
 
 /**
  * Compara a leitura com o que já está salvo: mesma imagem, ou mesmo jogo/data/odd/stake/casa.
- * Retorna os motivos encontrados (vazio = sem duplicidade aparente).
+ * Regra compartilhada com o módulo de registro de apostas (usado por Telegram e futuros canais).
  */
 export async function findDuplicateReasons(
   admin: Admin,
@@ -154,42 +155,6 @@ export async function findDuplicateReasons(
   payload: DraftPayload,
   fileUniqueId: string | null,
 ): Promise<string[]> {
-  const reasons: string[] = [];
-  if (fileUniqueId) {
-    const { data: sameImage } = await admin
-      .from("bets")
-      .select("id, entry")
-      .eq("user_id", userId)
-      .eq("telegram_file_unique_id", fileUniqueId)
-      .limit(1);
-    if (sameImage?.length) reasons.push("Esta mesma imagem já foi registrada antes.");
-  }
-
-  const date = payload.date ?? spDate();
-  const { data: sameDay } = await admin
-    .from("bets")
-    .select("id, entry, odd, stake, bookmaker_id")
-    .eq("user_id", userId)
-    .eq("bet_date", date)
-    .limit(500);
-
-  const entryKey = normalizeName(payload.entry ?? "");
-  const houseKey = normalizeName(payload.bookmaker ?? "");
-  let houseId: string | null = null;
-  if (houseKey) {
-    const { data: houses } = await admin.from("bookmakers").select("id, name").eq("user_id", userId);
-    houseId = (houses ?? []).find((row) => normalizeName(row.name) === houseKey)?.id ?? null;
-  }
-
-  const similar = (sameDay ?? []).find((bet) => {
-    const sameEntry = entryKey && normalizeName(bet.entry ?? "") === entryKey;
-    const sameOdd = payload.odd != null && Math.abs(Number(bet.odd) - payload.odd) < 0.02;
-    const sameStake = payload.stake != null && Math.abs(Number(bet.stake) - payload.stake) < 0.01;
-    const sameHouse = !houseId || bet.bookmaker_id === houseId;
-    return sameEntry && sameOdd && sameStake && sameHouse;
-  });
-  if (similar) {
-    reasons.push(`Já existe aposta igual em ${br(date)} (mesmo jogo, odd e stake).`);
-  }
-  return reasons;
+  return sharedDuplicateReasons(admin, userId, payload, fileUniqueId);
 }
+

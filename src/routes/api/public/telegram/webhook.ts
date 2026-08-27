@@ -3,6 +3,12 @@ import { parseCaption } from "@/lib/telegram-caption";
 import { normalizeName } from "@/lib/normalize";
 import { normalizeSportForStorage } from "@/lib/bet-image-parser.server";
 import {
+  insertBet,
+  resolveLookupId,
+  saoPauloDate as saoPauloDateShared,
+} from "@/lib/bet-registration.server";
+
+import {
   answerCallback,
   deriveWebhookSecret,
   downloadPhotoAsDataUrl,
@@ -192,27 +198,10 @@ async function resolveLookup(
   userId: string,
   name: string | null,
 ): Promise<string | null> {
-  const clean = name?.trim();
-  if (!clean) return null;
-  // Evita duplicidade: compara pela chave normalizada (sem acento/plural/pontuação).
-  const key = normalizeName(clean);
-  const { data: candidates } = await admin
-    .from(table)
-    .select("id, name")
-    .eq("user_id", userId);
-  const existing = (candidates ?? []).find((row) => normalizeName(row.name) === key);
-  if (existing?.id) return existing.id;
-  const { data: created, error } = await admin
-    .from(table)
-    .insert({ name: clean, user_id: userId })
-    .select("id")
-    .single();
-  if (error) {
-    console.error(`resolveLookup(${table}) failed: ${error.message}`);
-    return null;
-  }
-  return created?.id ?? null;
+  // Regra compartilhada com a base de registro de apostas (server-only).
+  return resolveLookupId(admin, table, userId, name);
 }
+
 
 async function getPrefs(admin: SupabaseAdmin, userId: string): Promise<Prefs> {
   const { data } = await admin
@@ -265,18 +254,9 @@ function configText(enabled: boolean) {
 }
 
 function saoPauloDate(now = new Date()): string {
-  const parts = new Intl.DateTimeFormat("en-US", {
-    timeZone: "America/Sao_Paulo",
-    year: "numeric",
-    month: "2-digit",
-    day: "2-digit",
-  }).formatToParts(now);
-  const values = parts.reduce<Record<string, string>>((result, part) => {
-    if (part.type !== "literal") result[part.type] = part.value;
-    return result;
-  }, {});
-  return `${values["year"]}-${values["month"]}-${values["day"]}`;
+  return saoPauloDateShared(now);
 }
+
 
 function betSummary(
   bet: {
@@ -569,39 +549,42 @@ async function saveDraftBet(
   }
 
   const prefs = await getFullPrefs(admin, userId);
-  const bookmakerId = (await resolveLookup(admin, "bookmakers", userId, payload.bookmaker)) ?? prefs.last_bookmaker_id;
-  const tipsterId = (await resolveLookup(admin, "tipsters", userId, payload.tipster)) ?? prefs.last_tipster_id;
-  const bankrollId = (await resolveLookup(admin, "bankrolls", userId, payload.bankroll)) ?? prefs.last_bankroll_id;
-  const sportId = await resolveLookup(admin, "sports", userId, normalizeSportForStorage(payload.sport));
+  const result = await insertBet(admin, userId, payload, {
+    source: "telegram",
+    telegramFileUniqueId: draft.file_unique_id,
+    fallbacks: {
+      bookmakerId: prefs.last_bookmaker_id,
+      tipsterId: prefs.last_tipster_id,
+      bankrollId: prefs.last_bankroll_id,
+    },
+  });
 
-  const { data: bet, error } = await admin
-    .from("bets")
-    .insert({
-      user_id: userId,
-      bet_date: payload.date ?? saoPauloDate(),
-      tipster_id: tipsterId,
-      bookmaker_id: bookmakerId,
-      sport_id: sportId,
-      bankroll_id: bankrollId,
-      entry: payload.entry,
-      market: payload.market,
-      odd: payload.odd,
-      stake: payload.stake,
-      status: "pendente" as never,
-      source: "telegram",
-      telegram_file_unique_id: draft.file_unique_id,
-    })
-    .select("id, bet_date, entry, market, odd, stake, status, profit, tipster_id, bookmaker_id, sport_id, bankroll_id")
-    .single();
-
-  if (error || !bet) {
-    console.error("[SUPABASE] Erro ao salvar aposta do rascunho:", error);
+  if (!result.ok) {
+    console.error("[SUPABASE] Erro ao salvar aposta do rascunho:", result.error);
     if (draft.job_id) {
-      await admin.from("telegram_jobs").update({ status: "error", error: error?.message ?? "falha ao salvar" }).eq("id", draft.job_id);
+      await admin.from("telegram_jobs").update({ status: "error", error: result.error }).eq("id", draft.job_id);
     }
     await sendMessage(chatId, "⚠️ Não consegui salvar a aposta. Use o botão Tentar novamente na fila (/fila).");
     return;
   }
+
+  const bet = result.bet as {
+    id: string;
+    bet_date: string;
+    entry: string;
+    market: string | null;
+    odd: number;
+    stake: number;
+    status: string;
+    profit: number;
+    tipster_id: string | null;
+    bookmaker_id: string | null;
+    sport_id: string | null;
+    bankroll_id: string | null;
+  };
+
+  const { bookmakerId, tipsterId, bankrollId } = result.lookups;
+
 
   await admin
     .from("telegram_prefs")
