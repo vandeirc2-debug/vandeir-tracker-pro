@@ -89,7 +89,10 @@ function App() {
       if (saved) {
         setImageDataUrl(saved.imageDataUrl);
         setDraftId(saved.draftId);
-        if (saved.bet) setBet(saved.bet);
+        if (saved.bet) {
+          setBet(saved.bet);
+          setBankrollMode(saved.bet.bankroll ? "other" : "default");
+        }
         setStage(saved.stage === "review" && saved.bet ? "review" : "ready");
         return;
       }
