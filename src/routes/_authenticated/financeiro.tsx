@@ -1,15 +1,16 @@
 import { useMemo, useState } from "react";
 import { createFileRoute } from "@tanstack/react-router";
 import {
-  ArrowDownToLine,
   ArrowUpFromLine,
   Building2,
   Calculator,
-  CircleDollarSign,
-  Clock3,
+  CalendarClock,
   Plus,
+  TrendingDown,
+  TrendingUp,
   Trash2,
   Wallet,
+  WalletCards,
 } from "lucide-react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
