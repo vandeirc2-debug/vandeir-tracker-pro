@@ -1,7 +1,13 @@
 import { API_BASE_URL } from "./config";
 import { clearSession, getToken } from "./session";
 import { ApiError } from "./types";
-import type { BetDraft, ConfirmResponse, PairResponse, ScanResponse } from "./types";
+import type {
+  BetDraft,
+  ConfirmResponse,
+  LookupsResponse,
+  PairResponse,
+  ScanResponse,
+} from "./types";
 
 const FALLBACK_MESSAGES: Record<number, string> = {
   400: "Dados inválidos. Revise e tente novamente.",
