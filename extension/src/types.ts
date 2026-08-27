@@ -10,6 +10,15 @@ export type BetDraft = {
   odd: number | null;
   stake: number | null;
   bankroll: string | null;
+  /** Detalhes da promoção de odds lida no print (odd já é a efetiva). */
+  oddBase?: number | null;
+  boostPercent?: number | null;
+  boostAmount?: number | null;
+  potentialReturn?: number | null;
+  boostLabel?: string | null;
+  boostConfidence?: number | null;
+  needsReview?: boolean;
+  reviewWarnings?: string[];
 };
 
 export type BookmakerMatch = {

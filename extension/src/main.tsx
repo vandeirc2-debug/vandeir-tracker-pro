@@ -75,6 +75,16 @@ async function readActiveTab(): Promise<PageContext> {
 
 type Stage = "loading" | "connect" | "ready" | "scanning" | "review" | "saving" | "success";
 
+function fmtOdd(value: number | null | undefined): string {
+  return value == null ? "—" : value.toFixed(2).replace(".", ",");
+}
+
+function fmtBrl(value: number | null | undefined): string {
+  return value == null
+    ? "—"
+    : value.toLocaleString("pt-BR", { style: "currency", currency: "BRL" });
+}
+
 const EMPTY_BET: BetDraft = {
   date: null,
   bookmaker: null,
@@ -570,6 +580,29 @@ function App() {
                 Registrar mesmo assim
               </button>
             </div>
+          </div>
+        ) : null}
+
+        {bet.boostLabel || bet.boostPercent || bet.boostAmount ? (
+          <div className={bet.needsReview ? "alert warn" : "alert ok"} style={{ marginTop: 10 }}>
+            <strong>{bet.boostLabel ?? "Promoção de odds detectada"}</strong>
+            <ul>
+              <li>Odd base: {fmtOdd(bet.oddBase)}</li>
+              <li>
+                Aumento: {bet.boostPercent != null ? `${bet.boostPercent}%` : "—"}
+                {bet.boostAmount != null ? ` / ${fmtBrl(bet.boostAmount)}` : ""}
+              </li>
+              <li>Retorno total: {fmtBrl(bet.potentialReturn)}</li>
+              <li>
+                <strong>Odd efetiva a registrar: {fmtOdd(bet.odd)}</strong>
+              </li>
+              {bet.needsReview ? (
+                <li>
+                  {bet.reviewWarnings?.[0] ??
+                    "Revise a odd manualmente: a regra da promoção não ficou clara."}
+                </li>
+              ) : null}
+            </ul>
           </div>
         ) : null}
 
