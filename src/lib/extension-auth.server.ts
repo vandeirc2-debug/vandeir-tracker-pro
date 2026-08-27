@@ -5,8 +5,11 @@ import { createHash, randomBytes, timingSafeEqual } from "crypto";
 
 /** Cliente mínimo necessário — permite injetar um duplo nos testes. */
 export type ExtensionAdminClient = {
-  from: (table: string) => any;
-  rpc: (fn: string, args: Record<string, unknown>) => Promise<{ data: any; error: any }>;
+  from: (table: string) => Record<string, (...args: never[]) => unknown>;
+  rpc: (
+    fn: string,
+    args: Record<string, unknown>,
+  ) => Promise<{ data: unknown; error: unknown }>;
 };
 
 export const PAIRING_CODE_TTL_MINUTES = 10;
