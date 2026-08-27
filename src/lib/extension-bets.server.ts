@@ -172,36 +172,6 @@ export type ScanDeps = {
   now?: () => Date;
 };
 
-/**
- * Banca padrão do usuário: mesma fonte/prioridade já usada no registro de apostas
- * (telegram_prefs.last_bankroll_id, o fallback de banca do módulo compartilhado).
- * Sem banca configurada devolve null.
- */
-export async function resolveDefaultBankrollName(
-  admin: ExtensionDbClient,
-  userId: string,
-): Promise<string | null> {
-  try {
-    const { data: prefs } = await admin
-      .from("telegram_prefs")
-      .select("last_bankroll_id")
-      .eq("user_id", userId)
-      .maybeSingle();
-    const bankrollId = (prefs as { last_bankroll_id?: string | null } | null)?.last_bankroll_id;
-    if (!bankrollId) return null;
-    const { data: bankroll } = await admin
-      .from("bankrolls")
-      .select("name")
-      .eq("id", bankrollId)
-      .eq("user_id", userId)
-      .maybeSingle();
-    const name = (bankroll as { name?: string | null } | null)?.name;
-    return typeof name === "string" && name.trim() ? name.trim() : null;
-  } catch {
-    return null;
-  }
-}
-
 /** Lê o print, cria rascunho temporário e devolve as duplicidades possíveis. */
 export async function scanExtensionBet(
   admin: ExtensionDbClient,
@@ -223,8 +193,9 @@ export async function scanExtensionBet(
     throw new ExtensionApiError(status, message);
   }
 
+  // A extensão começa em "Banca padrão" (bankroll_id null), igual ao formulário web.
+  // Não usa telegram_prefs.last_bankroll_id: esse fallback é exclusivo do Telegram.
   const bet = toExtensionDraft(parsed, today);
-  bet.bankroll = bet.bankroll ?? (await resolveDefaultBankrollName(admin, userId));
   const reasons = await findDuplicateReasons(
     admin as never,
     userId,
