@@ -102,10 +102,14 @@ export function resolveEffectiveOdd(input: BoostInput): BoostResolution {
   const fromReturn = stake && finalReturn && finalReturn > 0 ? round2(finalReturn / stake) : null;
   const fromAmount =
     oddBase && stake && boostAmount ? round2(oddBase + boostAmount / stake) : null;
+  const percentAppliesToProfit = isBoostLabel(boostLabel)
+    ? PROFIT_LABEL.test(foldLabel(boostLabel!)) || TURBO_LABEL.test(foldLabel(boostLabel!))
+    : false;
   const percentOnProfit =
-    oddBase && boostPercent && (isBoostLabel(boostLabel) ? PROFIT_LABEL.test(foldLabel(boostLabel!)) : false)
+    oddBase && boostPercent && percentAppliesToProfit
       ? round2(1 + (oddBase - 1) * (1 + boostPercent / 100))
       : null;
+
 
   // Divergência material entre fontes: sinaliza revisão, sem conversão silenciosa.
   const candidates = [fromReturn, fromAmount, percentOnProfit].filter(
