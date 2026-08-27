@@ -8,7 +8,7 @@ import {
   toExtensionDraft,
   type ExtensionDbClient,
 } from "./extension-bets.server";
-import { findDuplicateReasons, saoPauloDate } from "./bet-registration.server";
+import { findDuplicateReasons, insertBet, saoPauloDate } from "./bet-registration.server";
 
 /* eslint-disable @typescript-eslint/no-explicit-any */
 type Row = Record<string, any>;
@@ -384,5 +384,22 @@ describe("findDuplicateReasons", () => {
       "AgAC123",
     );
     expect(reasons.some((reason) => reason.includes("mesma imagem"))).toBe(true);
+  });
+});
+
+describe("fallback de banca do Telegram", () => {
+  it("mantém last_bankroll_id como fallback ao registrar pelo Telegram", async () => {
+    const { admin, tables } = makeDb();
+    const defaultId = setDefaultBankroll(tables, "user-1", "Banca Principal");
+
+    const result = await insertBet(
+      admin as never,
+      "user-1",
+      { ...reviewedBet, bankroll: null },
+      { source: "telegram", fallbacks: { bankrollId: defaultId } },
+    );
+
+    expect(result.ok).toBe(true);
+    expect(tables["bets"]![0]!["bankroll_id"]).toBe(defaultId);
   });
 });
