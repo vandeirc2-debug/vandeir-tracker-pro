@@ -64,6 +64,22 @@ export function ExtensionCard() {
     }
   }
 
+  function download() {
+    fetch("/vandeir-tracker-extension.zip")
+      .then((res) => {
+        if (!res.ok) throw new Error(`Falha no download: ${res.status}`);
+        return res.blob();
+      })
+      .then((blob) => {
+        const a = document.createElement("a");
+        a.href = URL.createObjectURL(blob);
+        a.download = "vandeir-tracker-extension.zip";
+        a.click();
+        URL.revokeObjectURL(a.href);
+      })
+      .catch((error: unknown) => toast.error((error as Error).message));
+  }
+
   async function revoke(id: string) {
     const { error } = await supabase
       .from("extension_sessions")
