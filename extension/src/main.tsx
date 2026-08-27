@@ -472,14 +472,30 @@ function App() {
           </div>
           <div className="grid2">
             <div className="field">
-              <label htmlFor="bankroll">Banca</label>
-              <input
-                id="bankroll"
-                className={bet.bankroll ? "" : "missing"}
-                value={bet.bankroll ?? ""}
-                onChange={(e) => updateBet({ bankroll: textOrNull(e.target.value) })}
-              />
+              <label htmlFor="bankroll-mode">Banca</label>
+              <select
+                id="bankroll-mode"
+                value={bankrollMode}
+                onChange={(e) => {
+                  const mode = e.target.value === "other" ? "other" : "default";
+                  setBankrollMode(mode);
+                  if (mode === "default") updateBet({ bankroll: null });
+                }}
+              >
+                <option value="default">Banca padrão</option>
+                <option value="other">Outra banca</option>
+              </select>
+              {bankrollMode === "other" ? (
+                <input
+                  id="bankroll"
+                  style={{ marginTop: 6 }}
+                  placeholder="Nome da banca"
+                  value={bet.bankroll ?? ""}
+                  onChange={(e) => updateBet({ bankroll: textOrNull(e.target.value) })}
+                />
+              ) : null}
             </div>
+
             <div className="field">
               <label htmlFor="date">Data</label>
               <input
