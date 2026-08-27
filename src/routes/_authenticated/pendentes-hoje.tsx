@@ -131,6 +131,7 @@ function PendentesHojePage() {
 
   const [savingId, setSavingId] = useState<string | null>(null);
   const [pending, setPending] = useState<{ bet: Bet; status: BetStatus } | null>(null);
+  const [cashoutInput, setCashoutInput] = useState("");
 
   const nameOf = (rows: { id: string; name: string }[], id: string | null) =>
     (id && rows.find((r) => r.id === id)?.name) || null;
