@@ -296,6 +296,14 @@ function CasasDeApostasPage() {
                     <Button
                       variant="ghost"
                       size="icon"
+                      aria-label={`Apelidos de ${row.name}`}
+                      onClick={() => setAliasTarget({ id: row.id, name: row.name })}
+                    >
+                      <Tags className="h-4 w-4" />
+                    </Button>
+                    <Button
+                      variant="ghost"
+                      size="icon"
                       onClick={async () => {
                         await remove.mutateAsync(row.id);
                         toast.success("Casa de apostas removida.");
@@ -310,6 +318,8 @@ function CasasDeApostasPage() {
           </Table>
         </CardContent>
       </Card>
+
+      <AliasDialog bookmaker={aliasTarget} onClose={() => setAliasTarget(null)} />
     </div>
   );
 }
