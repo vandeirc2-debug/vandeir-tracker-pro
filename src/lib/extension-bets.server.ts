@@ -129,7 +129,8 @@ export function decodeImageDataUrl(image: unknown): DecodedImage {
     throw new ExtensionApiError(400, "Envie a imagem em formato data URL (JPG, PNG ou WebP).");
   }
   const match = image.match(/^data:([a-z/+.-]+);base64,([A-Za-z0-9+/=\s]+)$/i);
-  if (!match) throw new ExtensionApiError(400, "Imagem inválida. Envie um print em JPG, PNG ou WebP.");
+  if (!match)
+    throw new ExtensionApiError(400, "Imagem inválida. Envie um print em JPG, PNG ou WebP.");
   const mime = match[1]!.toLowerCase();
   if (!ALLOWED_MIME.includes(mime)) {
     throw new ExtensionApiError(400, "Formato não aceito. Use JPG, JPEG, PNG ou WebP.");
@@ -155,7 +156,10 @@ export type ScanResult = {
 };
 
 export type ScanDeps = {
-  parseImage: (dataUrl: string, referenceDate: string) => Promise<{
+  parseImage: (
+    dataUrl: string,
+    referenceDate: string,
+  ) => Promise<{
     date?: string | null;
     bookmaker?: string | null;
     tipster?: string | null;
