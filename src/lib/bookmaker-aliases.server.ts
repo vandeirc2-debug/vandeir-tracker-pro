@@ -40,6 +40,18 @@ export const GENERIC_BOOKMAKER_NAMES = [
 
 const GENERIC_KEYS = new Set(GENERIC_BOOKMAKER_NAMES.map((name) => normalizeName(name)));
 
+/** Palavras comuns de sites de aposta: nunca identificam a casa sozinhas. */
+const AMBIGUOUS_KEYS = new Set([
+  "bet",
+  "aposta",
+  "esporte",
+  "sport",
+  "casa",
+  "cassino",
+  "casino",
+]);
+
+
 export function isGenericBookmakerName(name: string | null | undefined): boolean {
   const key = normalizeName(name ?? "");
   return key.length > 0 && GENERIC_KEYS.has(key);
