@@ -254,18 +254,9 @@ function configText(enabled: boolean) {
 }
 
 function saoPauloDate(now = new Date()): string {
-  const parts = new Intl.DateTimeFormat("en-US", {
-    timeZone: "America/Sao_Paulo",
-    year: "numeric",
-    month: "2-digit",
-    day: "2-digit",
-  }).formatToParts(now);
-  const values = parts.reduce<Record<string, string>>((result, part) => {
-    if (part.type !== "literal") result[part.type] = part.value;
-    return result;
-  }, {});
-  return `${values["year"]}-${values["month"]}-${values["day"]}`;
+  return saoPauloDateShared(now);
 }
+
 
 function betSummary(
   bet: {
