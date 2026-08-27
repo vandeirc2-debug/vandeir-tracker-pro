@@ -15,6 +15,14 @@ export type ScannedBet = {
   odd?: number | string | null;
   stake?: number | string | null;
   status?: string | null;
+  odd_base?: number | null;
+  boost_percent?: number | null;
+  boost_amount?: number | null;
+  potential_return?: number | null;
+  boost_label?: string | null;
+  boost_confidence?: number | null;
+  needs_review?: boolean;
+  review_warnings?: string[];
 };
 
 const ACCEPTED = ["image/jpeg", "image/jpg", "image/png", "image/webp"];

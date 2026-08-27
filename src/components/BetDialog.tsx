@@ -103,6 +103,7 @@ export function BetDialog({
   bankrolls,
 }: Props) {
   const [form, setForm] = useState<FormState>(emptyForm());
+  const [boost, setBoost] = useState<ScannedBet | null>(null);
   const save = useSaveBet();
   const createTipster = useCreateLookup("tipsters");
   const createBookmaker = useCreateLookup("bookmakers");
@@ -111,6 +112,7 @@ export function BetDialog({
 
   useEffect(() => {
     if (!open) return;
+    setBoost(null);
     setForm(
       bet
         ? {
@@ -138,6 +140,7 @@ export function BetDialog({
 
   function applyScan(scanned: ScannedBet) {
     const finalOdd = resolveFinalOdd(scanned.odd);
+    setBoost(scanned);
     setForm((previous) => {
       const next = { ...previous };
       if (scanned.bet_date && /^\d{4}-\d{2}-\d{2}$/.test(scanned.bet_date)) {
@@ -162,6 +165,12 @@ export function BetDialog({
     });
     if (finalOdd === null) {
       toast.warning("Não consegui identificar a odd com segurança. Preencha a odd manualmente.");
+    }
+    if (scanned.needs_review) {
+      toast.warning(
+        scanned.review_warnings?.[0] ??
+          "Revise a odd: a promoção do print não pôde ser confirmada com segurança.",
+      );
     }
   }
 
