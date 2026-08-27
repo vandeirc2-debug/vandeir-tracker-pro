@@ -60,6 +60,8 @@ function App() {
   const [imageDataUrl, setImageDataUrl] = useState<string | null>(null);
   const [draftId, setDraftId] = useState<string | null>(null);
   const [bet, setBet] = useState<BetDraft>(EMPTY_BET);
+  // "default" = igual ao site: bankroll_id null, sem criar banca "Banca padrão".
+  const [bankrollMode, setBankrollMode] = useState<"default" | "other">("default");
   const [savedBet, setSavedBet] = useState<Record<string, unknown> | null>(null);
   const [dragOver, setDragOver] = useState(false);
   const fileRef = useRef<HTMLInputElement>(null);
