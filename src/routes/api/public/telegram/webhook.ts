@@ -577,7 +577,12 @@ async function saveDraftBet(
     stake: number;
     status: string;
     profit: number;
+    tipster_id: string | null;
+    bookmaker_id: string | null;
+    sport_id: string | null;
+    bankroll_id: string | null;
   };
+
   const { bookmakerId, tipsterId, bankrollId } = result.lookups;
 
 
