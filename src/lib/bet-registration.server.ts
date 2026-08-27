@@ -4,6 +4,7 @@
 // normalizados, validação mínima, checagem de duplicidade e gravação em bets.
 import { normalizeName } from "@/lib/normalize";
 import { normalizeSportForStorage } from "@/lib/bet-image-parser.server";
+import { resolveBookmakerAlias } from "@/lib/bookmaker-aliases.server";
 
 type Admin = Awaited<typeof import("@/integrations/supabase/client.server")>["supabaseAdmin"];
 
