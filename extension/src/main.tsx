@@ -10,8 +10,12 @@ import {
   setDraftState,
   setLookupsCache,
   setToken,
+  getThemePreference,
+  setThemePreference,
 } from "./session";
 import { ApiError } from "./types";
+import type { ThemePreference } from "./types";
+import { applyTheme, resolveTheme, systemPrefersDark, THEME_OPTIONS } from "./theme";
 import { detectBookmaker } from "./bookmaker-detection";
 import type { Detection, LookupBookmaker, PageSignals } from "./bookmaker-detection";
 
@@ -129,8 +133,33 @@ function App() {
   const [lookups, setLookups] = useState<LookupBookmaker[]>([]);
   const [page, setPage] = useState<PageContext>({ hostname: null, title: null });
   const [detection, setDetection] = useState<Detection | null>(null);
+  const [themePreference, setThemePreference_] = useState<ThemePreference>("system");
   const bookmakerTouched = useRef(false);
   const fileRef = useRef<HTMLInputElement>(null);
+
+  // Tema: lê a preferência salva e acompanha o sistema no modo "Sistema".
+  useEffect(() => {
+    void (async () => {
+      const saved = await getThemePreference();
+      setThemePreference_(saved);
+      applyTheme(resolveTheme(saved, systemPrefersDark()));
+    })();
+  }, []);
+
+  useEffect(() => {
+    applyTheme(resolveTheme(themePreference, systemPrefersDark()));
+    if (themePreference !== "system" || typeof window.matchMedia !== "function") return;
+    const media = window.matchMedia("(prefers-color-scheme: dark)");
+    const onChange = (event: MediaQueryListEvent) => applyTheme(resolveTheme("system", event.matches));
+    media.addEventListener("change", onChange);
+    return () => media.removeEventListener("change", onChange);
+  }, [themePreference]);
+
+  const onThemeChange = useCallback(async (next: ThemePreference) => {
+    setThemePreference_(next);
+    applyTheme(resolveTheme(next, systemPrefersDark()));
+    await setThemePreference(next);
+  }, []);
 
   const persist = useCallback(
     async (next: Partial<DraftState> & { imageDataUrl: string; stage: "ready" | "review" }) => {
@@ -385,9 +414,6 @@ function App() {
         Vandeir Tracker
       </div>
       <div className="theme-picker">
-        <label htmlFor="vt-theme" className="sr-only" style={{ margin: 0 }}>
-          Tema
-        </label>
         <select
           id="vt-theme"
           aria-label="Tema da extensão: sistema, claro ou escuro"
