@@ -154,6 +154,63 @@ export type Database = {
         }
         Relationships: []
       }
+      extension_pairing_codes: {
+        Row: {
+          code_hash: string
+          created_at: string
+          expires_at: string
+          id: string
+          used_at: string | null
+          user_id: string
+        }
+        Insert: {
+          code_hash: string
+          created_at?: string
+          expires_at: string
+          id?: string
+          used_at?: string | null
+          user_id: string
+        }
+        Update: {
+          code_hash?: string
+          created_at?: string
+          expires_at?: string
+          id?: string
+          used_at?: string | null
+          user_id?: string
+        }
+        Relationships: []
+      }
+      extension_sessions: {
+        Row: {
+          created_at: string
+          expires_at: string
+          id: string
+          label: string | null
+          revoked_at: string | null
+          token_hash: string
+          user_id: string
+        }
+        Insert: {
+          created_at?: string
+          expires_at: string
+          id?: string
+          label?: string | null
+          revoked_at?: string | null
+          token_hash: string
+          user_id: string
+        }
+        Update: {
+          created_at?: string
+          expires_at?: string
+          id?: string
+          label?: string | null
+          revoked_at?: string | null
+          token_hash?: string
+          user_id?: string
+        }
+        Relationships: []
+      }
       financial_transactions: {
         Row: {
           amount: number
@@ -620,6 +677,10 @@ export type Database = {
       [_ in never]: never
     }
     Functions: {
+      claim_extension_pairing_code: {
+        Args: { _code_hash: string }
+        Returns: string
+      }
       merge_lookup_entity: {
         Args: { _entity: string; _source: string; _target: string }
         Returns: number
