@@ -1,11 +1,26 @@
 import { useMemo, useState } from "react";
 import { createFileRoute } from "@tanstack/react-router";
-import { Plus, Trash2 } from "lucide-react";
+import { Plus, Tags, Trash2, X } from "lucide-react";
 import { toast } from "sonner";
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogHeader,
+  DialogTitle,
+} from "@/components/ui/dialog";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
 import {
   Table,
   TableBody,
@@ -14,8 +29,145 @@ import {
   TableHeader,
   TableRow,
 } from "@/components/ui/table";
+import { supabase } from "@/integrations/supabase/client";
 import { computeStats, formatCurrency, formatPercent } from "@/lib/bets";
 import { useBets, useDeleteLookup, useLookup, useProfile, useSaveLookup } from "@/lib/queries";
+
+type AliasRow = { id: string; bookmaker_id: string; alias: string; kind: "label" | "domain" };
+
+function useAliases(bookmakerId: string | null) {
+  return useQuery({
+    queryKey: ["bookmaker_aliases", bookmakerId],
+    enabled: Boolean(bookmakerId),
+    queryFn: async (): Promise<AliasRow[]> => {
+      const { data, error } = await supabase
+        .from("bookmaker_aliases")
+        .select("id, bookmaker_id, alias, kind")
+        .eq("bookmaker_id", bookmakerId!)
+        .order("alias");
+      if (error) throw new Error(error.message);
+      return (data ?? []) as AliasRow[];
+    },
+  });
+}
+
+/** Gerenciador de apelidos: nada é removido ou mesclado sem ação explícita. */
+function AliasDialog({
+  bookmaker,
+  onClose,
+}: {
+  bookmaker: { id: string; name: string } | null;
+  onClose: () => void;
+}) {
+  const queryClient = useQueryClient();
+  const { data: aliases = [] } = useAliases(bookmaker?.id ?? null);
+  const [alias, setAlias] = useState("");
+  const [kind, setKind] = useState<"label" | "domain">("label");
+
+  const invalidate = () =>
+    queryClient.invalidateQueries({ queryKey: ["bookmaker_aliases", bookmaker?.id] });
+
+  const add = useMutation({
+    mutationFn: async () => {
+      const { data: userData } = await supabase.auth.getUser();
+      const userId = userData.user?.id;
+      if (!userId || !bookmaker) throw new Error("Sessão expirada.");
+      const { error } = await supabase
+        .from("bookmaker_aliases")
+        .insert({ user_id: userId, bookmaker_id: bookmaker.id, alias: alias.trim(), kind });
+      if (error) throw new Error(error.message);
+    },
+    onSuccess: async () => {
+      setAlias("");
+      await invalidate();
+      toast.success("Apelido adicionado.");
+    },
+    onError: (error: Error) => toast.error(error.message),
+  });
+
+  const remove = useMutation({
+    mutationFn: async (id: string) => {
+      const { error } = await supabase.from("bookmaker_aliases").delete().eq("id", id);
+      if (error) throw new Error(error.message);
+    },
+    onSuccess: async () => {
+      await invalidate();
+      toast.success("Apelido removido.");
+    },
+    onError: (error: Error) => toast.error(error.message),
+  });
+
+  return (
+    <Dialog open={Boolean(bookmaker)} onOpenChange={(open) => !open && onClose()}>
+      <DialogContent className="max-w-md">
+        <DialogHeader>
+          <DialogTitle>Apelidos de {bookmaker?.name}</DialogTitle>
+          <DialogDescription>
+            Nomes e domínios que aparecem nos sites e devem apontar para esta casa.
+          </DialogDescription>
+        </DialogHeader>
+
+        <div className="space-y-3">
+          <div className="flex flex-wrap items-end gap-2">
+            <div className="min-w-40 flex-1 space-y-1">
+              <Label htmlFor="alias">Apelido ou domínio</Label>
+              <Input
+                id="alias"
+                placeholder="Ex.: ESPORTIVAVIP ou esportivabet.com"
+                value={alias}
+                onChange={(e) => setAlias(e.target.value)}
+              />
+            </div>
+            <div className="w-32 space-y-1">
+              <Label>Tipo</Label>
+              <Select value={kind} onValueChange={(value) => setKind(value as "label" | "domain")}>
+                <SelectTrigger>
+                  <SelectValue />
+                </SelectTrigger>
+                <SelectContent className="bg-popover">
+                  <SelectItem value="label">Nome</SelectItem>
+                  <SelectItem value="domain">Domínio</SelectItem>
+                </SelectContent>
+              </Select>
+            </div>
+            <Button
+              className="kt-primary font-semibold"
+              disabled={!alias.trim() || add.isPending}
+              onClick={() => add.mutate()}
+            >
+              <Plus className="mr-1 h-4 w-4" /> Adicionar
+            </Button>
+          </div>
+
+          <div className="flex flex-wrap gap-2">
+            {aliases.length === 0 && (
+              <p className="text-sm text-muted-foreground">Nenhum apelido cadastrado.</p>
+            )}
+            {aliases.map((row) => (
+              <span
+                key={row.id}
+                className="inline-flex items-center gap-1 rounded-full border px-3 py-1 text-xs"
+              >
+                {row.alias}
+                <span className="text-muted-foreground">
+                  {row.kind === "domain" ? "domínio" : "nome"}
+                </span>
+                <button
+                  type="button"
+                  aria-label={`Remover apelido ${row.alias}`}
+                  className="text-destructive"
+                  onClick={() => remove.mutate(row.id)}
+                >
+                  <X className="h-3 w-3" />
+                </button>
+              </span>
+            ))}
+          </div>
+        </div>
+      </DialogContent>
+    </Dialog>
+  );
+}
 
 export const Route = createFileRoute("/_authenticated/casasdeapostas")({
   head: () => ({
