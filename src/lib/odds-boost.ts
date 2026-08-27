@@ -30,8 +30,13 @@ export type BoostResolution = {
   warnings: string[];
 };
 
-const BOOST_LABEL = /(turbinad|aumentad|aument|boost|b[oó]nus\s+de\s+odds?|super\s*odd|odd\s*extra)/i;
-const PROFIT_LABEL = /(ganho|lucro|pr[eê]mio)/i;
+const BOOST_LABEL = /(turbinad|aumentad|aument|boost|bonus\s+de\s+odds?|super\s*odd|odd\s*extra)/i;
+const PROFIT_LABEL = /(ganho|lucro|premio)/i;
+
+/** Remove acentos para comparar rótulos sem depender da composição Unicode. */
+function foldLabel(value: string): string {
+  return value.normalize("NFD").replace(/[\u0300-\u036f]/g, "");
+}
 
 /** Converte números em formato brasileiro ("1.234,56") ou internacional. */
 export function parseMoneyNumber(value: unknown): number | null {
@@ -63,7 +68,7 @@ function positive(value: unknown): number | null {
 
 /** É rótulo de promoção de odds (turbinada, ganhos aumentados, boost, bônus de odds…). */
 export function isBoostLabel(label: string | null | undefined): boolean {
-  return typeof label === "string" && BOOST_LABEL.test(label);
+  return typeof label === "string" && BOOST_LABEL.test(foldLabel(label));
 }
 
 /** Resolve a odd efetiva final segundo a prioridade: retorno total > aumento em R$ > percentual sobre o lucro. */
@@ -86,7 +91,7 @@ export function resolveEffectiveOdd(input: BoostInput): BoostResolution {
   const fromAmount =
     oddBase && stake && boostAmount ? round2(oddBase + boostAmount / stake) : null;
   const percentOnProfit =
-    oddBase && boostPercent && (isBoostLabel(boostLabel) ? PROFIT_LABEL.test(boostLabel!) : false)
+    oddBase && boostPercent && (isBoostLabel(boostLabel) ? PROFIT_LABEL.test(foldLabel(boostLabel!)) : false)
       ? round2(1 + (oddBase - 1) * (1 + boostPercent / 100))
       : null;
 
