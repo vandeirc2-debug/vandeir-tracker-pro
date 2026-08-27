@@ -197,7 +197,7 @@ export async function parseBetFromImageWithVerification(
   console.log(`[IA] Iniciando extração com verificação...`);
   const extracted = await requestVisionJson(
     EXTRACTION_PROMPT,
-    `Extraia os dados deste bilhete. Data de referência (hoje): ${options?.referenceDate || "2026-08-24"}.${caption?.trim() ? `\nLegenda fornecida pelo usuário: ${caption.trim()}` : ""}`,
+    `Extraia os dados deste bilhete. Data de referência (hoje): ${options?.referenceDate || currentDateInSaoPaulo()}.${caption?.trim() ? `\nLegenda fornecida pelo usuário: ${caption.trim()}` : ""}`,
     dataUrl,
     lovableKey
   );
