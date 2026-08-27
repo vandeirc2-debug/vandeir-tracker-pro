@@ -150,7 +150,7 @@ export function resolveEffectiveOdd(input: BoostInput): BoostResolution {
     odd,
     oddBase,
     stake,
-    potentialReturn,
+    potentialReturn: finalReturn ?? potentialReturn,
     boostPercent,
     boostAmount,
     boostLabel,
