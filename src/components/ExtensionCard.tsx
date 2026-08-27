@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { Chrome, Copy, KeyRound, ShieldOff } from "lucide-react";
+import { Chrome, Copy, Download, KeyRound, ShieldOff } from "lucide-react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
