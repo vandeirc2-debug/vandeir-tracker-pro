@@ -88,7 +88,7 @@ select relname from pg_class c join pg_namespace n on n.oid=c.relnamespace
 
 ## 5. Migrar Auth
 
-Ver `auth/auth-migration.md`. Resumo: 1 usuário, provider `email`, UUID `7eb05a63-…`. É **obrigatório** que o UUID seja preservado, porque todas as tabelas referenciam `auth.users(id)`. Faça o Auth **antes** de `data.sql`.
+Ver `auth/auth-migration.md`. Resumo: 1 usuário, provider `email`, UUID preservado obrigatoriamente. É **obrigatório** que o UUID seja preservado, porque todas as tabelas referenciam `auth.users(id)`. Faça o Auth **antes** de `data.sql`.
 
 ## 6. Migrar Storage
 
