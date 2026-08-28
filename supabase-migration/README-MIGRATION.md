@@ -41,6 +41,9 @@ psql "$PGURI" -f database/functions.sql  # 6 funções
 psql "$PGURI" -f database/triggers.sql   # 8 triggers
 psql "$PGURI" -f database/indexes.sql    # índices adicionais
 psql "$PGURI" -f database/policies.sql   # policies RLS
+psql "$PGURI" -f database/grants-original.sql  # BACKUP FIEL dos grants (anon/authenticated/service_role)
+# opcional, altera o comportamento original (remove anon):
+# psql "$PGURI" -f database/grants-hardened.sql
 # Auth primeiro (etapa 5) — os dados têm FK para auth.users
 psql "$PGURI" -f database/data.sql       # dados, com UUIDs preservados
 ```
@@ -126,7 +129,16 @@ Copie `config/environment-variables.example` para `.env` e preencha com os valor
 
 ## 10. Testar integridade
 
-- Contagem por tabela igual ao `audit-report.md`.
+- Contagem por tabela igual ao `audit-report.md` (use as consultas de validação da seção 1 daquele relatório).
+- Totais esperados: **1.485** registros ativos na origem, **23** deliberadamente excluídos
+  (`extension_pairing_codes` 12 + `extension_sessions` 11), **1.462** registros exportados —
+  o `data.sql` tem exatamente 1.462 comandos `INSERT INTO` (1 por registro).
+- `extension_pairing_codes` e `extension_sessions` devem ficar **vazias** no destino: contêm
+  credenciais temporárias e não são migradas. Todos os dispositivos com a extensão Chrome
+  precisarão refazer o pareamento depois da migração.
+- Grants: `grants-original.sql` reproduz o banco atual (inclui `anon`); `grants-hardened.sql` é
+  opcional e muda o comportamento. Confira com:
+  `select relname, pg_get_userbyid(g.grantee) role, g.privilege_type from pg_class c join pg_namespace n on n.oid=c.relnamespace cross join lateral aclexplode(c.relacl) g where n.nspname='public' and c.relkind='r' order by 1,2;`
 - Login por e-mail/senha e por Google.
 - Dashboard, Histórico de Apostas, Pendentes de hoje, Análise, Relatórios, Financeiro.
 - Registro manual de aposta, scan de print (site) e fluxo completo da extensão (pareamento → scan → confirmação).

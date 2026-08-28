@@ -31,7 +31,71 @@ Legenda de origem: **[C]** confirmado no banco ativo · **[I]** inferido do cód
 | telegram_updates | 252 | ✅ |
 | tipsters | 18 | ✅ |
 
-**Total: 19 tabelas, 1.598 linhas.** Todas com RLS habilitado.
+**Total: 19 tabelas, 1.485 registros ativos no banco.** Todas com RLS habilitado.
+
+### Registros ativos vs. registros exportados vs. linhas do `data.sql`
+
+| Métrica | Valor |
+|---|---:|
+| Registros ativos no banco (soma da tabela acima) | **1.485** |
+| Registros deliberadamente excluídos (`extension_pairing_codes` 12 + `extension_sessions` 11) | **23** |
+| Registros exportados em `database/data.sql` | **1.462** |
+| Linhas de comando `INSERT INTO` no arquivo `data.sql` | **1.462** (1 `INSERT` por registro) |
+
+“Linhas do arquivo `data.sql`” refere-se ao número de comandos `INSERT INTO`; o arquivo também
+contém cabeçalho, comentários e `SET session_replication_role`, que não são registros.
+Não há nenhuma outra exclusão além das duas tabelas de credenciais temporárias.
+
+### Consultas SQL de validação por tabela
+
+Rode no **destino** após `data.sql` e compare com a coluna “Linhas” acima
+(`extension_pairing_codes` e `extension_sessions` devem retornar 0):
+
+```sql
+select 'bankrolls' t, count(*) from public.bankrolls
+union all select 'bet_ingestions', count(*) from public.bet_ingestions
+union all select 'bets', count(*) from public.bets
+union all select 'bookmaker_aliases', count(*) from public.bookmaker_aliases
+union all select 'bookmakers', count(*) from public.bookmakers
+union all select 'extension_bet_drafts', count(*) from public.extension_bet_drafts
+union all select 'extension_pairing_codes', count(*) from public.extension_pairing_codes
+union all select 'extension_sessions', count(*) from public.extension_sessions
+union all select 'financial_transactions', count(*) from public.financial_transactions
+union all select 'merge_audit', count(*) from public.merge_audit
+union all select 'profiles', count(*) from public.profiles
+union all select 'sports', count(*) from public.sports
+union all select 'telegram_drafts', count(*) from public.telegram_drafts
+union all select 'telegram_jobs', count(*) from public.telegram_jobs
+union all select 'telegram_links', count(*) from public.telegram_links
+union all select 'telegram_prefs', count(*) from public.telegram_prefs
+union all select 'telegram_sessions', count(*) from public.telegram_sessions
+union all select 'telegram_updates', count(*) from public.telegram_updates
+union all select 'tipsters', count(*) from public.tipsters
+order by 1;
+
+-- total esperado no destino: 1.462
+select sum(c) from (
+  select count(*) c from public.bets
+  union all select count(*) from public.telegram_updates
+  union all select count(*) from public.telegram_jobs
+  union all select count(*) from public.telegram_drafts
+  union all select count(*) from public.bookmakers
+  union all select count(*) from public.extension_bet_drafts
+  union all select count(*) from public.bookmaker_aliases
+  union all select count(*) from public.tipsters
+  union all select count(*) from public.sports
+  union all select count(*) from public.bet_ingestions
+  union all select count(*) from public.merge_audit
+  union all select count(*) from public.profiles
+  union all select count(*) from public.telegram_links
+  union all select count(*) from public.telegram_prefs
+  union all select count(*) from public.bankrolls
+  union all select count(*) from public.financial_transactions
+  union all select count(*) from public.telegram_sessions
+  union all select count(*) from public.extension_pairing_codes
+  union all select count(*) from public.extension_sessions
+) s;
+```
 
 - Views: **nenhuma** [C]
 - Materialized views: **nenhuma** [C]
@@ -44,7 +108,15 @@ Legenda de origem: **[C]** confirmado no banco ativo · **[I]** inferido do cód
 
 ## 2. Grants **[C]**
 
-No projeto atual, `anon`, `authenticated` e `service_role` têm todos os privilégios de tabela em `public` (padrão do Lovable Cloud); a segurança real vem do RLS. Nos arquivos gerados os grants foram **reduzidos ao mínimo necessário** (`authenticated` com CRUD, `service_role` com ALL, sem `anon`), porque nenhuma policy concede acesso a `anon`. Isso é um endurecimento intencional, não uma divergência acidental.
+No banco atual, `anon`, `authenticated`, `service_role` (e `postgres`) têm **todos** os privilégios de tabela em todas as 19 tabelas de `public` — padrão do Lovable Cloud; a segurança efetiva vem do RLS.
+
+Dois arquivos são fornecidos, e o backup fiel **não** é substituído pelo modo endurecido:
+
+| Arquivo | Papel |
+|---|---|
+| `database/grants-original.sql` | **Backup fiel.** Reproduz exatamente os grants atuais, incluindo `anon`, `authenticated` e `service_role`. Use este para uma migração idêntica. |
+| `database/grants-hardened.sql` | **Opcional.** Remove `anon` e limita `authenticated` a CRUD. Altera o comportamento original — aplique apenas de forma consciente. |
+
 
 ## 3. Functions **[C]**
 
@@ -154,7 +226,7 @@ Toda a lógica de servidor roda na própria aplicação (TanStack Start), como *
 2. Chaves e segredos (`SUPABASE_SERVICE_ROLE_KEY`, `LOVABLE_API_KEY`, `TELEGRAM_BOT_TOKEN`, `LOVABLE_CRON_SECRET`) — no Lovable Cloud o service role key e a senha do banco não são acessíveis; precisam ser recriados no novo projeto.
 3. Arquivos binários do Storage (1 avatar) — cópia por API/CLI, ver `storage/migration-instructions.md`.
 4. Configurações do painel Auth (confirmação de e-mail, templates, URLs de redirect, provider Google) — recriar manualmente.
-5. `extension_pairing_codes` (12) e `extension_sessions` (11) — **deliberadamente não exportados** em `data.sql`, pois contêm hashes de credenciais de curta duração; a extensão é pareada de novo em segundos.
+5. `extension_pairing_codes` (12) e `extension_sessions` (11) — **deliberadamente NÃO migrados** em `data.sql`, pois contêm hashes de credenciais temporárias (códigos de pareamento e tokens de sessão da extensão Chrome). O schema das duas tabelas é recriado normalmente, mas elas ficam vazias no destino. **Consequência operacional: após a migração, todos os dispositivos com a extensão instalada precisarão fazer um novo pareamento** (Cadastros → Extensão Chrome → Gerar código de conexão). O processo leva segundos e não afeta apostas já registradas.
 
 ## 14. Itens que exigem recriação manual
 
@@ -172,17 +244,18 @@ Toda a lógica de servidor roda na própria aplicação (TanStack Start), como *
 | Google OAuth via broker Lovable deixa de existir | login com Google quebra | criar credenciais OAuth próprias, habilitar o provider Google no Supabase e trocar o código de login |
 | `LOVABLE_API_KEY` / AI Gateway indisponível fora do Lovable | **leitura de prints para no site e na extensão** (recurso central) | contratar provedor de visão próprio (ex.: OpenAI/Gemini) e ajustar `src/lib/bet-image-parser.server.ts` |
 | Rotas `/api/*` dependem da hospedagem | webhook do Telegram, cron e extensão param | manter a aplicação publicada em domínio estável antes de mudar cron/webhook |
-| UUID do usuário mudar na migração de Auth | **todos os 1.598 registros ficam órfãos** | migrar Auth preservando UUID, antes de `data.sql` |
+| UUID do usuário mudar na migração de Auth | **todos os 1.462 registros importados ficam órfãos** | migrar Auth preservando UUID, antes de `data.sql` |
 | Path do avatar mudar no Storage | avatar quebra (`profiles.avatar_url` guarda o path) | copiar preservando `user_id/arquivo.jpg` |
 | Cron com URL/key antigas | lembretes silenciosamente falham | recriar o job e verificar `cron.job_run_details` |
 | `service_role` key rotacionada/ausente | rotas de servidor (Telegram/extensão) falham com erro de permissão | configurar a nova key antes de publicar |
-| Grants endurecidos (sem `anon`) | leituras anônimas, se algum dia existirem, falham | hoje nenhuma policy usa `anon`; nada a fazer |
+| Aplicar `grants-hardened.sql` em vez de `grants-original.sql` | leituras anônimas, se algum dia existirem, falham | use `grants-original.sql` para fidelidade total; o modo endurecido é opcional |
+| Sessões da extensão não migradas | dispositivos deslogados da extensão | refazer o pareamento após a migração (segundos) |
 
 ---
 
 ## Confirmado vs. inferido
 
-**Confirmado no Supabase ativo:** tabelas, colunas, tipos, defaults, NOT NULL, PK/FK/UNIQUE/CHECK, índices, ENUMs, ausência de views/matviews/sequences, contagem de linhas, RLS por tabela, 19 policies com roles/USING/WITH CHECK, 6 funções (código, security, search_path), 8 triggers, grants reais, extensões e versões, job de cron com comando completo, bucket `avatars` (privacidade, limite, 1 objeto, 53.409 B), 4 policies de `storage.objects`, 1 usuário e provider `email`, ausência de triggers em `auth`, publicação Realtime vazia, Vault vazio, fila `pg_net` vazia, ausência de Database Webhooks.
+**Confirmado no Supabase ativo:** tabelas, colunas, tipos, defaults, NOT NULL, PK/FK/UNIQUE/CHECK, índices, ENUMs, ausência de views/matviews/sequences, contagem de linhas (1.485 ativos), grants reais por role, RLS por tabela, 19 policies com roles/USING/WITH CHECK, 6 funções (código, security, search_path), 8 triggers, grants reais, extensões e versões, job de cron com comando completo, bucket `avatars` (privacidade, limite, 1 objeto, 53.409 B), 4 policies de `storage.objects`, 1 usuário e provider `email`, ausência de triggers em `auth`, publicação Realtime vazia, Vault vazio, fila `pg_net` vazia, ausência de Database Webhooks.
 
 **Inferido do código/migrações versionadas:** ausência de Edge Functions (não há `supabase/functions/`; o deploy também não reporta nenhuma), lista de rotas `/api/*` e seus papéis, quais variáveis de ambiente o código lê, uso de e-mail/senha + Google no `src/routes/auth.tsx`, criação de perfil na aplicação, e o fato de a leitura de prints depender do AI Gateway do Lovable.
 
