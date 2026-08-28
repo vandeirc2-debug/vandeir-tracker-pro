@@ -18,7 +18,7 @@ Todas as tabelas de dados referenciam `auth.users(id)` com `ON DELETE CASCADE`:
 
 `profiles.id`, `bankrolls.user_id`, `bets.user_id`, `bookmakers.user_id`, `bookmaker_aliases.user_id`, `sports.user_id`, `tipsters.user_id`, `financial_transactions.user_id`, `bet_ingestions.user_id`, `merge_audit.user_id`, `telegram_links.user_id`, `telegram_prefs.user_id`, `telegram_jobs.user_id`, `telegram_drafts.user_id`, `telegram_sessions.user_id`, `extension_pairing_codes.user_id`, `extension_sessions.user_id`, `extension_bet_drafts.user_id`.
 
-Se o UUID mudar, `data.sql` falha (ou os 1.598 registros ficam órfãos). **Migre o Auth antes de carregar os dados.**
+Se o UUID mudar, `data.sql` falha (ou os 1.462 registros importados ficam órfãos). **Migre o Auth antes de carregar os dados.**
 
 ## Opção A — preservar UUID e senha (dump de `auth`)
 
