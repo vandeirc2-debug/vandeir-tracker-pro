@@ -130,3 +130,5 @@ CREATE POLICY "own tipsters" ON public.tipsters
   WITH CHECK ((auth.uid() = user_id));
 
 -- Tabelas com RLS habilitado e SEM policy (acesso somente via service_role):
+--   public.telegram_sessions
+--   public.telegram_updates

@@ -23,8 +23,10 @@ END;
 $function$;
 
 -- public.claim_extension_pairing_code(_code_hash text)
--- security: INVOKER | config: search_path=public
+-- security: DEFINER | config: search_path=public
 ;
+REVOKE ALL ON FUNCTION public.claim_extension_pairing_code(_code_hash text) FROM PUBLIC;
+GRANT EXECUTE ON FUNCTION public.claim_extension_pairing_code(_code_hash text) TO authenticated, service_role;
 
 -- public.compute_bet_profit()
 -- security: INVOKER | config: search_path=public
@@ -50,8 +52,10 @@ END;
 $function$;
 
 -- public.merge_lookup_entity(_entity text, _source uuid, _target uuid)
--- security: INVOKER | config: search_path=public
+-- security: DEFINER | config: search_path=public
 ;
+REVOKE ALL ON FUNCTION public.merge_lookup_entity(_entity text, _source uuid, _target uuid) FROM PUBLIC;
+GRANT EXECUTE ON FUNCTION public.merge_lookup_entity(_entity text, _source uuid, _target uuid) TO authenticated, service_role;
 
 -- public.normalize_name(_name text)
 -- security: INVOKER | config: search_path=public
