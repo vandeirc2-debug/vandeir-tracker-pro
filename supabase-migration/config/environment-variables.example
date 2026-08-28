@@ -1,0 +1,36 @@
+# Exemplo de variáveis de ambiente — SEM valores reais.
+# Copie para .env e preencha com os dados do NOVO projeto Supabase.
+# Nunca comite o .env nem cole chaves reais neste arquivo.
+
+# --- Cliente (browser, expostas no bundle) ---
+VITE_SUPABASE_URL=
+VITE_SUPABASE_PUBLISHABLE_KEY=
+VITE_SUPABASE_PROJECT_ID=
+
+# --- Servidor (nunca expor no browser) ---
+SUPABASE_URL=
+SUPABASE_PUBLISHABLE_KEY=
+SUPABASE_SERVICE_ROLE_KEY=
+SUPABASE_PROJECT_ID=
+
+# --- Leitura de prints de aposta (visão/IA) ---
+# Hoje aponta para o AI Gateway do Lovable; fora do Lovable, use um provedor próprio.
+LOVABLE_API_KEY=
+BET_PARSER_MODEL=
+BET_PARSER_REVIEW=
+
+# --- Telegram ---
+# Token do bot (@BotFather). O código lê TELEGRAM_BOT_TOKEN.
+TELEGRAM_BOT_TOKEN=
+# URL pública usada no setWebhook; se vazia, é derivada de APP_URL.
+TELEGRAM_WEBHOOK_URL=
+
+# --- Cron de lembretes ---
+# Segredo exigido pela rota /api/public/telegram/reminders.
+LOVABLE_CRON_SECRET=
+# Opcional: segredo anterior, para rotação sem downtime.
+LOVABLE_CRON_SECRET_PREVIOUS=
+
+# --- Aplicação ---
+# URL pública da aplicação (usada por webhook/cron/extensão).
+APP_URL=
