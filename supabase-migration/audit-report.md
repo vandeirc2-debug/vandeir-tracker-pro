@@ -226,7 +226,7 @@ Toda a lógica de servidor roda na própria aplicação (TanStack Start), como *
 2. Chaves e segredos (`SUPABASE_SERVICE_ROLE_KEY`, `LOVABLE_API_KEY`, `TELEGRAM_BOT_TOKEN`, `LOVABLE_CRON_SECRET`) — no Lovable Cloud o service role key e a senha do banco não são acessíveis; precisam ser recriados no novo projeto.
 3. Arquivos binários do Storage (1 avatar) — cópia por API/CLI, ver `storage/migration-instructions.md`.
 4. Configurações do painel Auth (confirmação de e-mail, templates, URLs de redirect, provider Google) — recriar manualmente.
-5. `extension_pairing_codes` (12) e `extension_sessions` (11) — **deliberadamente não exportados** em `data.sql`, pois contêm hashes de credenciais de curta duração; a extensão é pareada de novo em segundos.
+5. `extension_pairing_codes` (12) e `extension_sessions` (11) — **deliberadamente NÃO migrados** em `data.sql`, pois contêm hashes de credenciais temporárias (códigos de pareamento e tokens de sessão da extensão Chrome). O schema das duas tabelas é recriado normalmente, mas elas ficam vazias no destino. **Consequência operacional: após a migração, todos os dispositivos com a extensão instalada precisarão fazer um novo pareamento** (Cadastros → Extensão Chrome → Gerar código de conexão). O processo leva segundos e não afeta apostas já registradas.
 
 ## 14. Itens que exigem recriação manual
 
@@ -244,17 +244,18 @@ Toda a lógica de servidor roda na própria aplicação (TanStack Start), como *
 | Google OAuth via broker Lovable deixa de existir | login com Google quebra | criar credenciais OAuth próprias, habilitar o provider Google no Supabase e trocar o código de login |
 | `LOVABLE_API_KEY` / AI Gateway indisponível fora do Lovable | **leitura de prints para no site e na extensão** (recurso central) | contratar provedor de visão próprio (ex.: OpenAI/Gemini) e ajustar `src/lib/bet-image-parser.server.ts` |
 | Rotas `/api/*` dependem da hospedagem | webhook do Telegram, cron e extensão param | manter a aplicação publicada em domínio estável antes de mudar cron/webhook |
-| UUID do usuário mudar na migração de Auth | **todos os 1.598 registros ficam órfãos** | migrar Auth preservando UUID, antes de `data.sql` |
+| UUID do usuário mudar na migração de Auth | **todos os 1.462 registros importados ficam órfãos** | migrar Auth preservando UUID, antes de `data.sql` |
 | Path do avatar mudar no Storage | avatar quebra (`profiles.avatar_url` guarda o path) | copiar preservando `user_id/arquivo.jpg` |
 | Cron com URL/key antigas | lembretes silenciosamente falham | recriar o job e verificar `cron.job_run_details` |
 | `service_role` key rotacionada/ausente | rotas de servidor (Telegram/extensão) falham com erro de permissão | configurar a nova key antes de publicar |
-| Grants endurecidos (sem `anon`) | leituras anônimas, se algum dia existirem, falham | hoje nenhuma policy usa `anon`; nada a fazer |
+| Aplicar `grants-hardened.sql` em vez de `grants-original.sql` | leituras anônimas, se algum dia existirem, falham | use `grants-original.sql` para fidelidade total; o modo endurecido é opcional |
+| Sessões da extensão não migradas | dispositivos deslogados da extensão | refazer o pareamento após a migração (segundos) |
 
 ---
 
 ## Confirmado vs. inferido
 
-**Confirmado no Supabase ativo:** tabelas, colunas, tipos, defaults, NOT NULL, PK/FK/UNIQUE/CHECK, índices, ENUMs, ausência de views/matviews/sequences, contagem de linhas, RLS por tabela, 19 policies com roles/USING/WITH CHECK, 6 funções (código, security, search_path), 8 triggers, grants reais, extensões e versões, job de cron com comando completo, bucket `avatars` (privacidade, limite, 1 objeto, 53.409 B), 4 policies de `storage.objects`, 1 usuário e provider `email`, ausência de triggers em `auth`, publicação Realtime vazia, Vault vazio, fila `pg_net` vazia, ausência de Database Webhooks.
+**Confirmado no Supabase ativo:** tabelas, colunas, tipos, defaults, NOT NULL, PK/FK/UNIQUE/CHECK, índices, ENUMs, ausência de views/matviews/sequences, contagem de linhas (1.485 ativos), grants reais por role, RLS por tabela, 19 policies com roles/USING/WITH CHECK, 6 funções (código, security, search_path), 8 triggers, grants reais, extensões e versões, job de cron com comando completo, bucket `avatars` (privacidade, limite, 1 objeto, 53.409 B), 4 policies de `storage.objects`, 1 usuário e provider `email`, ausência de triggers em `auth`, publicação Realtime vazia, Vault vazio, fila `pg_net` vazia, ausência de Database Webhooks.
 
 **Inferido do código/migrações versionadas:** ausência de Edge Functions (não há `supabase/functions/`; o deploy também não reporta nenhuma), lista de rotas `/api/*` e seus papéis, quais variáveis de ambiente o código lê, uso de e-mail/senha + Google no `src/routes/auth.tsx`, criação de perfil na aplicação, e o fato de a leitura de prints depender do AI Gateway do Lovable.
 
