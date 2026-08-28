@@ -31,7 +31,71 @@ Legenda de origem: **[C]** confirmado no banco ativo · **[I]** inferido do cód
 | telegram_updates | 252 | ✅ |
 | tipsters | 18 | ✅ |
 
-**Total: 19 tabelas, 1.598 linhas.** Todas com RLS habilitado.
+**Total: 19 tabelas, 1.485 registros ativos no banco.** Todas com RLS habilitado.
+
+### Registros ativos vs. registros exportados vs. linhas do `data.sql`
+
+| Métrica | Valor |
+|---|---:|
+| Registros ativos no banco (soma da tabela acima) | **1.485** |
+| Registros deliberadamente excluídos (`extension_pairing_codes` 12 + `extension_sessions` 11) | **23** |
+| Registros exportados em `database/data.sql` | **1.462** |
+| Linhas de comando `INSERT INTO` no arquivo `data.sql` | **1.462** (1 `INSERT` por registro) |
+
+“Linhas do arquivo `data.sql`” refere-se ao número de comandos `INSERT INTO`; o arquivo também
+contém cabeçalho, comentários e `SET session_replication_role`, que não são registros.
+Não há nenhuma outra exclusão além das duas tabelas de credenciais temporárias.
+
+### Consultas SQL de validação por tabela
+
+Rode no **destino** após `data.sql` e compare com a coluna “Linhas” acima
+(`extension_pairing_codes` e `extension_sessions` devem retornar 0):
+
+```sql
+select 'bankrolls' t, count(*) from public.bankrolls
+union all select 'bet_ingestions', count(*) from public.bet_ingestions
+union all select 'bets', count(*) from public.bets
+union all select 'bookmaker_aliases', count(*) from public.bookmaker_aliases
+union all select 'bookmakers', count(*) from public.bookmakers
+union all select 'extension_bet_drafts', count(*) from public.extension_bet_drafts
+union all select 'extension_pairing_codes', count(*) from public.extension_pairing_codes
+union all select 'extension_sessions', count(*) from public.extension_sessions
+union all select 'financial_transactions', count(*) from public.financial_transactions
+union all select 'merge_audit', count(*) from public.merge_audit
+union all select 'profiles', count(*) from public.profiles
+union all select 'sports', count(*) from public.sports
+union all select 'telegram_drafts', count(*) from public.telegram_drafts
+union all select 'telegram_jobs', count(*) from public.telegram_jobs
+union all select 'telegram_links', count(*) from public.telegram_links
+union all select 'telegram_prefs', count(*) from public.telegram_prefs
+union all select 'telegram_sessions', count(*) from public.telegram_sessions
+union all select 'telegram_updates', count(*) from public.telegram_updates
+union all select 'tipsters', count(*) from public.tipsters
+order by 1;
+
+-- total esperado no destino: 1.462
+select sum(c) from (
+  select count(*) c from public.bets
+  union all select count(*) from public.telegram_updates
+  union all select count(*) from public.telegram_jobs
+  union all select count(*) from public.telegram_drafts
+  union all select count(*) from public.bookmakers
+  union all select count(*) from public.extension_bet_drafts
+  union all select count(*) from public.bookmaker_aliases
+  union all select count(*) from public.tipsters
+  union all select count(*) from public.sports
+  union all select count(*) from public.bet_ingestions
+  union all select count(*) from public.merge_audit
+  union all select count(*) from public.profiles
+  union all select count(*) from public.telegram_links
+  union all select count(*) from public.telegram_prefs
+  union all select count(*) from public.bankrolls
+  union all select count(*) from public.financial_transactions
+  union all select count(*) from public.telegram_sessions
+  union all select count(*) from public.extension_pairing_codes
+  union all select count(*) from public.extension_sessions
+) s;
+```
 
 - Views: **nenhuma** [C]
 - Materialized views: **nenhuma** [C]
@@ -44,7 +108,15 @@ Legenda de origem: **[C]** confirmado no banco ativo · **[I]** inferido do cód
 
 ## 2. Grants **[C]**
 
-No projeto atual, `anon`, `authenticated` e `service_role` têm todos os privilégios de tabela em `public` (padrão do Lovable Cloud); a segurança real vem do RLS. Nos arquivos gerados os grants foram **reduzidos ao mínimo necessário** (`authenticated` com CRUD, `service_role` com ALL, sem `anon`), porque nenhuma policy concede acesso a `anon`. Isso é um endurecimento intencional, não uma divergência acidental.
+No banco atual, `anon`, `authenticated`, `service_role` (e `postgres`) têm **todos** os privilégios de tabela em todas as 19 tabelas de `public` — padrão do Lovable Cloud; a segurança efetiva vem do RLS.
+
+Dois arquivos são fornecidos, e o backup fiel **não** é substituído pelo modo endurecido:
+
+| Arquivo | Papel |
+|---|---|
+| `database/grants-original.sql` | **Backup fiel.** Reproduz exatamente os grants atuais, incluindo `anon`, `authenticated` e `service_role`. Use este para uma migração idêntica. |
+| `database/grants-hardened.sql` | **Opcional.** Remove `anon` e limita `authenticated` a CRUD. Altera o comportamento original — aplique apenas de forma consciente. |
+
 
 ## 3. Functions **[C]**
 
